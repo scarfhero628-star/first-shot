@@ -275,7 +275,7 @@
     const ch1 = st.mode === 'ch1s' || st.mode === 'ch1r';
     st.ox = clamp(cx * .8, -2.2, 2.2); st.oz = sh.type === 'serve' || sh.type === 'return' ? -clamp(-sh.land.z + .7, 5, 7.1) : oz;
     if (ch1) { st.over = { winner: 'none', why: 'landed' }; return { shot: sh, over: st.over, reply: null }; }
-    let type;
+    let type; const keep = E.random; if (st.feed) E.random = st.feed;
     if (res === 'pop') type = 'popup';
     else if (sh.type === 'serve') type = 'return';
     else if (sh.type === 'return') {
@@ -289,11 +289,16 @@
       const r = rnd();
       type = r < att ? (rnd() < rv.body ? 'body' : 'fast') : r < att + (1 - att) * (rv.wide + .12) ? 'wide' : 'dink';
     }
-    st.inc = aiBall(st, type);
+    st.inc = aiBall(st, type); E.random = keep;
     if (sh.type === 'serve' || sh.type === 'return') st.opos = 2;
     st.oz = undefined;
     return { shot: sh, over: null, reply: st.inc };
   }
+
+  /* 도전 모드용: 상대 대응을 밖에서 부르고, 공 순서를 날짜별 난수로 고정한다 */
+  E.answer = (st, sh) => answer(st, sh);
+  E.feedBall = function (st, type) { const keep = E.random; if (st.feed) E.random = st.feed; try { return aiBall(st, type); } finally { E.random = keep; } };
+  E.seeded = function (seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
   E.WHY = {
     net: '네트에 걸렸습니다', long: '길게 나갔습니다', wide: '옆으로 나갔습니다', short: '서브가 키친에 떨어졌습니다',

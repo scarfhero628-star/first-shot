@@ -55,6 +55,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .mode.m{background:var(--sun)}.mode.m .no{background:var(--hot)}.mode.m span{color:#5c4a06}
 .mode.d{background:#8ff0b4}.mode.m.d .no{background:#0d7a4a}.mode.m.d span{color:#0c4a2e}.mode.m.d .no{color:#fff}
 .mode em{font-style:normal;font-size:13px;font-weight:700;color:#fff;background:var(--ok);border-radius:99px;padding:2px 10px}
+.mode.x{background:#ddd2ff}.mode.x .no{background:#6b3fd0}.mode.x span{color:#3d2a7a}
+@media (min-aspect-ratio:1/1){#menu .in{width:min(600px,52vw)}.modes{grid-template-columns:1fr 1fr}.modes .mode{grid-template-columns:auto 1fr;gap:10px;position:relative}.modes .mode em{position:absolute;right:6px;top:-8px}}
 .row{display:flex;gap:9px}
 .row button{flex:1;min-height:46px;border-radius:14px;background:#143a9e;color:#fff;font:400 18px "Jua"}
 @media (max-aspect-ratio:1/1){
@@ -63,7 +65,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
  #menu h1{font-size:clamp(50px,15vw,84px);margin-bottom:6px}
 }
 @media (max-aspect-ratio:1/1) and (max-height:720px){#menu .in{gap:9px}#menu h1{font-size:46px}.modes{gap:8px}.mode{min-height:52px;padding-block:5px}.mode .no{height:38px}.mode b{font-size:19px}#by{font-size:17px;padding:6px 14px}}
-@media (max-height:640px) and (min-aspect-ratio:1/1){.modes{grid-template-columns:1fr 1fr}.modes .mode{grid-template-columns:auto 1fr;gap:8px}.modes .mode span span{font-size:12.5px}.modes .mode em{position:absolute;right:6px;top:-8px}.modes .mode{position:relative}.modes .mode.d{grid-column:1/-1}#menu .in{width:min(560px,60vw)}}
+@media (max-height:640px) and (min-aspect-ratio:1/1){.modes{grid-template-columns:1fr 1fr}.modes .mode{grid-template-columns:auto 1fr;gap:8px}.modes .mode span span{font-size:12.5px}.modes .mode em{position:absolute;right:6px;top:-8px}.modes .mode{position:relative}#menu .in{width:min(560px,60vw)}}
 @media (max-height:480px) and (min-aspect-ratio:1/1){#menu .in{gap:8px;padding-block:8px}.mode{min-height:46px;padding-block:3px;box-shadow:0 3px 0 #143a9e}.mode .no{height:36px}.mode b{font-size:18px}.mode span{font-size:13px}#menu h1{font-size:42px}.row button{min-height:38px}#menu .in{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center;align-content:center;width:min(580px,80vw)}.modes,#menu .row{grid-column:1/-1}#by{align-self:center;margin:0;font-size:16px;padding:6px 13px}.modes .mode>span span,.modes .mode span span{white-space:nowrap;letter-spacing:-.04em;font-size:12px}}
 </style>
 <main id="menu" hidden>
@@ -85,7 +87,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #score i{width:12px;height:18px;border-radius:4px;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--ink)}
 #pips{display:flex;gap:5px}
 #pips i{width:17px;height:17px;border-radius:50%;background:#0003;border:2.5px solid #fff}
-#pips i.y{background:var(--sun)}#pips i.n{background:#e0455a}
+#pips i.y{background:var(--sun)}#pips i.h{background:#8ff0b4}#pips i.n{background:#e0455a}
 #phase{display:flex;gap:4px;font-size:14px}
 #phase span{white-space:nowrap;padding:3px 11px;border-radius:99px;background:#10204c99;color:#fff}
 #phase span.on{background:var(--sun);color:var(--ink)}
@@ -99,6 +101,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sit.on{opacity:1}
 #msg{font-size:clamp(26px,4.6vw,44px);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;line-height:1.15;opacity:0;transition:opacity .15s}
 #msg.on{opacity:1}
+#coach{max-width:min(88vw,540px);font:500 16px/1.45 "Noto Sans KR",sans-serif;color:#14224a;background:#fffdf4;border-radius:14px;padding:8px 14px;box-shadow:0 3px 0 #0003;opacity:0;transition:opacity .15s;pointer-events:none}#coach.on{opacity:1}
 #msg small{display:block;font-size:.55em;-webkit-text-stroke:5px var(--ink)}
 #pads{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
 .pad{position:relative;width:88px;padding:7px 4px 6px;border-radius:14px;background:#10204cc4;color:#fff;font-size:15px;line-height:1.15;text-align:center;border:3px solid transparent;transition:transform .1s}
@@ -134,7 +137,7 @@ body.touch #btns{display:flex}body.touch .pad kbd,body.touch #calls kbd{display:
  <button id="quit" aria-label="메뉴로">✕</button>
  <button id="zone" aria-label="집중"><i></i><span>집중</span></button>
  <div id="top"><div id="score"></div><div id="pips"></div><div id="phase"></div></div>
- <div id="say"><div id="sit"></div><div id="msg" role="status"></div></div>
+ <div id="say"><div id="sit"></div><div id="msg" role="status"></div><div id="coach"></div></div>
  <div id="pads"></div>
  <div id="mate"><span class="pic"></span><b></b><span id="mateSay" hidden></span></div>
  <div id="calls"><button id="cMe">마이 볼<kbd>Q</kbd></button><button id="cPt">유어 볼<kbd>E</kbd></button></div>
@@ -160,9 +163,15 @@ body.touch #btns{display:flex}body.touch .pad kbd,body.touch #calls kbd{display:
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1 1 84px;min-height:46px;border-radius:12px;background:#e5ebfc;font-size:16px;padding:0 10px}
 .seg button.on{background:var(--blue);color:#fff;font-weight:700}
-.big{display:flex;gap:18px;flex-wrap:wrap}.big div{flex:1 1 90px}.big b{font:400 38px/1 "Jua";display:block}
+.big{display:flex;gap:14px;flex-wrap:wrap}.big div{flex:1 1 64px}.big b{font:400 38px/1 "Jua";display:block}
 .use{display:grid;gap:6px}.use div{display:grid;grid-template-columns:74px 1fr 44px;gap:8px;align-items:center;font-size:15px}.use i{display:block;height:14px;border-radius:7px;background:var(--p)}
-@media (max-width:480px){.who{grid-template-columns:96px 1fr}.who .pic{height:116px}.pt{font-size:13.5px}}
+.card .modes.cl{grid-template-columns:1fr}.card .mode{box-shadow:none;background:#e9effd;position:relative;grid-template-columns:52px 1fr auto}.card .mode em{position:static}.card .mode.dy{background:var(--sun)}.card .mode.dy .no{background:var(--hot)}.card .mode.dy span{color:#5c4a06}
+.st{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}
+.rate{display:flex;align-items:center;gap:3px;flex-wrap:wrap;font-size:15px}.rate .st+.st{margin-left:-1px}.rate.big3{font-size:46px;justify-content:center;gap:6px}.rate em{font:400 18px "Jua";font-style:normal;color:#fff;background:#e0455a;border-radius:99px;padding:4px 14px;margin-left:10px}
+.mini{display:flex;justify-content:center}.mini button{min-height:42px;border-radius:99px;background:#e5ebfc;font:400 17px "Jua";padding:0 20px}
+.card img.shot{display:block;justify-self:center;max-width:100%;max-height:56vh;border-radius:14px;box-shadow:0 4px 0 #0002}
+.card p.lv{margin-top:-6px;font-size:14px;line-height:1.5;color:#48557c;background:#eef2ff;border-radius:12px;padding:8px 12px}
+@media (max-width:480px){.card .acts .go,.card .acts .sub{font-size:17px;padding:0 8px;white-space:nowrap}.big b{font-size:32px}.who{grid-template-columns:96px 1fr}.who .pic{height:116px}.pt{font-size:13.5px}}
 </style>
 <div id="sheet" class="sheet" hidden><div class="card" id="card"></div></div>
 

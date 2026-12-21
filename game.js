@@ -5,13 +5,13 @@
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   /* ---------- 저장 ---------- */
-  const save = Object.assign({ level: 'easy', music: true, sfx: true, voice: true, hint: true, clear: {}, trail: 0 }, (() => { try { return JSON.parse(localStorage.getItem('firstshot') || '{}'); } catch (e) { return {}; } })());
+  const save = Object.assign({ level: 'easy', music: true, sfx: true, voice: true, hint: true, coach: true, tut: 0, clear: {}, best: {}, daily: null, trail: 0 }, (() => { try { return JSON.parse(localStorage.getItem('firstshot') || '{}'); } catch (e) { return {}; } })());
   const store = () => { try { localStorage.setItem('firstshot', JSON.stringify(save)); } catch (e) { } };
 
   /* ---------- 자료 ---------- */
   const url = n => (window.ASSETS && ASSETS[n]) || 'assets/' + n;
   const IMG = {}, BUF = {}, SND = {};
-  const pics = ['bg1.webp', 'bg2.webp', 'bg3.webp', 'title.webp', 'taeho.webp', 'taeho_m.png', 'eunju.webp', 'eunju_m.png', 'rina.webp', 'rina_m.png', 'hand.webp', 'hand_m.png', 'handL.webp', 'handL_m.png', 'taehoB.webp', 'taehoB_m.png', 'eunjuB.webp', 'eunjuB_m.png', 'rinaB.webp', 'rinaB_m.png'];
+  const pics = ['qr.png', 'bg1.webp', 'bg2.webp', 'bg3.webp', 'title.webp', 'taeho.webp', 'taeho_m.png', 'eunju.webp', 'eunju_m.png', 'rina.webp', 'rina_m.png', 'hand.webp', 'hand_m.png', 'handL.webp', 'handL_m.png', 'taehoB.webp', 'taehoB_m.png', 'eunjuB.webp', 'eunjuB_m.png', 'rinaB.webp', 'rinaB_m.png'];
   const sfx = ['hard', 'soft', 'bounce', 'net', 'whoosh', 'swap', 'cheer', 'aww', 'whistle', 'fanfare'];
   const voices = ['ch1', 'ch1r', 'ch2', 'ch3', 'match', 'deep', 'pop', 'letout', 'net', 'long', 'missed', 'bounce', 'kitchen', 'perfect', 'advance', 'reached', 'win', 'lose', 'clear', 'mp', 'hip', 'dbl', 'second', 'soUs', 'soThem', 'me_mine', 'me_yours', ...['taeho', 'eunju', 'rina'].flatMap(n => ['mine', 'yours', 'out', 'nice', 'ok'].map(k => n + '_' + k))];
   const loadImg = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n.split('.')[0]] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = url(n); });
@@ -103,7 +103,7 @@
   }
 
   /* 공 */
-  let ball, ballIn, shade, trail = [], landRing, mSoft, mHard, hipDot, bSoft, bHard;
+  let ball, ballIn, shade, trail = [], landRing, mSoft, mHard, hipDot, bSoft, bHard, tgtO, tgtI;
   const ringMesh = (r0, r1, c, op) => { const m = new T.Mesh(new T.RingGeometry(r0, r1, 40), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .012; m.renderOrder = 2; scene.add(m); return m; };
   const TRAILS = ['#ffffff', '#8fe3ff', '#ffb35c', '#ff8fd0', '#ffe14d'];
   function buildBall() {
@@ -119,7 +119,8 @@
     const bt = new T.CanvasTexture(bc), beam = c => { const m = new T.Mesh(new T.PlaneGeometry(.16, 1.5), new T.MeshBasicMaterial({ map: bt, color: c, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide })); m.renderOrder = 5; scene.add(m); m.visible = false; return m; };
     bSoft = beam('#22c8f5'); bHard = beam('#ff7a45');
     hipDot = new T.Mesh(new T.RingGeometry(.085, .125, 28), new T.MeshBasicMaterial({ color: '#ffd834', transparent: true, depthTest: false })); hipDot.renderOrder = 6; scene.add(hipDot);
-    for (const m of [landRing, mSoft, mHard, hipDot]) m.visible = false;
+    tgtO = ringMesh(.5, .62, '#ffe02e', .95); tgtI = ringMesh(.2, .3, '#ffffff', .95); tgtO.position.y = .01; tgtI.position.y = .01;
+    for (const m of [landRing, mSoft, mHard, hipDot, tgtO, tgtI]) m.visible = false;
   }
 
   /* 상대 선수 */
@@ -172,12 +173,13 @@
     ch2: { name: '서드샷·리셋', no: '2장', rival: 'eunju', bg: 'bg2', song: 'm3', goal: '부드러운 공으로 키친 라인까지 3번 전진하면 통과합니다. 기회는 다섯 번 놓칠 때까지입니다.', tip: '첫 공은 젤리빈2로 드롭, 강타가 오면 코랄프로로 리셋해 보세요.' },
     ch3: { name: '키친 전투', no: '3장', rival: 'rina', bg: 'bg3', song: 'm4', goal: '5점을 먼저 따면 통과합니다. 낮게 주고받다가 뜬 공을 강타로 끝내세요.', tip: '먼 공은 M105, 난타는 J2CR, 몸쪽 공은 코랄프로가 강합니다.' },
     dbl: { name: '2:2 복식', no: '복식', bg: 'bg3', song: 'm4' },
+    tut: { name: '손풀기', no: '연습' }, c_dink: { name: '딩크 표적', no: '도전' }, c_rally: { name: '끝없는 랠리', no: '도전' }, c_wing: { name: '치킨윙 사격', no: '도전' },
     match: { name: '실전 경기', no: '실전', song: 'm4', goal: '11점을 먼저 따고 2점 차 이상이면 이깁니다.', tip: '랠리 중 교체는 두 번까지입니다. 상대의 준비 동작을 보고 미리 바꾸세요.' }
   };
   const RBG = { taeho: ['bg1', 'm2'], eunju: ['bg2', 'm3'], rina: ['bg3', 'm4'] };
 
   function begin(mode, rival) {
-    const c = CH[mode]; rival = rival || c.rival; E.dbl = mode === 'dbl'; document.body.classList.toggle('dbl', E.dbl); if (E.dbl) return beginDbl();
+    G.lastMine = G.lastIn = null; G.try = null; const c = CH[mode]; rival = rival || c.rival; E.dbl = mode === 'dbl'; document.body.classList.toggle('dbl', E.dbl); if (E.dbl) return beginDbl();
     Object.assign(G, { mode, rival, me: 0, op: 0, pips: [], server: E.random() < .5 ? 'me' : 'op', focus: 0, slow: 0, ph: 'off', over: null, stat: { hit: 0, perfect: 0, use: {}, best: 0, early: 0, late: 0 } });
     theme(mode === 'match' ? RBG[rival][0] : c.bg); song(mode === 'match' ? RBG[rival][1] : c.song); setRival(rival);
     $('menu').hidden = true; $('hud').hidden = false; hudScore(); hudPads(); $('msg').className = ''; $('sit').className = '';
@@ -200,7 +202,8 @@
   function nextRally() {
     G.ball = null; G.over = null; G.swaps = 2; G.swapAt = -9; G.slow = 0; G.lock = 0; G.rally = 0; G.tele = false; ball.visible = false;
     for (const m of trail) m.material.opacity = 0;
-    if (G.mode === 'dbl') return nextDbl();
+    coach(''); if (G.mode === 'dbl') return nextDbl();
+    if (X[G.mode]) return X[G.mode].next();
     let mode = G.mode, opt = {};
     if (mode === 'ch1') { const i = G.pips.length; mode = i < 5 ? 'ch1s' : 'ch1r'; opt = { server: i < 5 ? 'me' : 'op', even: i % 2 === 0 }; if (i === 5) say('ch1r', true); }
     else if (mode === 'match') opt = { server: G.server, even: (G.server === 'me' ? G.me : G.op) % 2 === 0 };
@@ -220,7 +223,7 @@
   };
   const hints = () => save.hint ? (G.st ? G.st.lv.hint : 0) : 0;
   function tell(b) { if (b.who) return tellDbl(b); if (hints()) { const c = CALL[b.type]; sit(c[0], c[1]); } else sit(''); G.told = b; hudPads(); if (b.type === 'popup') say('pop'); }
-  function launch() { const st = G.st, b = st.inc; if (st.dbl) return launchDbl(); G.ph = 'in'; G.ball = b; G.t0 = G.now; G.bounced = false; G.lock = 0; if (b.type === 'serve' || b.type === 'return') play('hard', .5); pose(b.hard || b.pose === 'hit' || b.type === 'return' ? 'hit' : b.pose === 'serve' ? 'serve' : 'soft'); if (st.oppRuns) { rv.tz = -2.5; st.oppRuns = false; } hudSwaps(); }
+  function launch() { const st = G.st, b = st.inc; G.try = { early: 0, late: 0 }; G.lastIn = b; if (st.dbl) return launchDbl(); G.ph = 'in'; G.ball = b; G.t0 = G.now; G.bounced = false; G.lock = 0; if (b.type === 'serve' || b.type === 'return') play('hard', .5); pose(b.hard || b.pose === 'hit' || b.type === 'return' ? 'hit' : b.pose === 'serve' ? 'serve' : 'soft'); if (st.oppRuns) { rv.tz = -2.5; st.oppRuns = false; } hudSwaps(); }
 
   /* ---------- 내 타격 ---------- */
   function aimPoint() {
@@ -230,7 +233,7 @@
     return { x: clamp(x, -3.4, 3.4), z };
   }
   function aims() {
-    const p = aimPoint(), st = G.st;
+    const p = G.forceAim || aimPoint(), st = G.st;
     if (st && st.await === 'serve') { const sd = st.px >= 0 ? -1 : 1; return { serve: clamp((p.x - sd * 1.5) / 1.35, -1, 1), sx: sd * 1.5 + clamp((p.x - sd * 1.5) / 1.35, -1, 1) * 1.35 }; }
     return { soft: { ax: clamp(p.x / 2.75, -1, 1), ad: clamp((-p.z - .65) / 1.2, 0, 1) }, hard: { ax: clamp(p.x / 2.85, -1, 1), ad: clamp((-p.z - 3) / 3.1, 0, 1) } };
   }
@@ -242,13 +245,13 @@
     const st = G.st, b = st.inc, t = G.now - G.t0, dt = t - b.contact, s = st.lv.s;
     if (b.bounce && t < b.T) {
       if (t < b.T - .45 / s) return;
-      if (save.level === 'easy') { swing(kind, null); G.lock = G.now + .25; flash(b.kitchen ? '키친 공은 튄 다음에' : '튄 다음에 치세요', '', .9); say(b.kitchen ? 'kitchen' : 'bounce'); return; }
+      if (st.level === 'easy') { swing(kind, null); G.lock = G.now + .25; flash(b.kitchen ? '키친 공은 튄 다음에' : '튄 다음에 치세요', '', .9); say(b.kitchen ? 'kitchen' : 'bounce'); return; }
       swing(kind, null); return rallyOver(E.fault(st, b.kitchen ? 'kitchen' : 'twobounce'), .1);
     }
     const W0 = E.windowFor(st, kind, G.pad, pen(b));
     if (dt < -W0 * 2.6) return;
     const a = aims()[kind], r = E.hit(st, { kind, ax: a.ax, ad: a.ad, dt, paddle: G.pad, pen: pen(b) });
-    if (r.whiff) { swing(kind, null); G.lock = G.now + .2; float(r.late ? '늦었어요' : '빨라요', '#ff8f70'); G.stat[r.late ? 'late' : 'early']++; play('whoosh', .5); return; }
+    if (r.whiff) { swing(kind, null); G.lock = G.now + .2; float(r.late ? '늦었어요' : '빨라요', '#ff8f70'); G.stat[r.late ? 'late' : 'early']++; if (G.try) G.try[r.late ? 'late' : 'early']++; play('whoosh', .5); return; }
     const q = r.shot.q; G.stat.hit++; G.rally++; G.stat.best = Math.max(G.stat.best, G.rally); G.stat.use[G.pad] = (G.stat.use[G.pad] || 0) + 1;
     swing(kind, b.hit); play(kind === 'hard' && r.shot.sit !== 'return' ? 'hard' : 'soft', .9, .94 + q * .12); spark(b.hit, q);
     if (q > .93) { G.stat.perfect++; float('완벽!', '#ffe14d'); } else float(q > .6 ? '좋아요' : dt < 0 ? '조금 빨라요' : '조금 늦어요', q > .6 ? '#b8ffd0' : '#ffd0b8');
@@ -265,6 +268,7 @@
   }
   function outgoing(r) {
     const st = G.st, sh = r.shot; G.ph = 'out'; G.ball = sh; G.t0 = G.now; G.bounced = false; G.tele = false; G.res = r; G.told = null;
+    if (sh.by === 'me') G.lastMine = { type: sh.type, kind: sh.kind, sit: sh.sit, q: sh.q, float: sh.float || 0, pad: G.pad };
     if (st.dbl) return outDbl(r);
     if (sh.tc) { rv.tx = sh.cx + (sh.flat ? .15 : .35); const z = sh.at(sh.tc).z; rv.tz = sh.type === 'serve' || sh.type === 'return' ? clamp(z - .5, -7.4, -2.5) : -2.5; }
     if (sh.type === 'return') { const q = st.opos; rv.tz = clamp(sh.land.z - 1, -7.2, -4.5); }
@@ -275,6 +279,7 @@
   function rallyOver(o, delay) { G.ph = 'ending'; G.over = o; G.until = G.now + (delay || 0); G.told = null; }
   function settle() {
     if (G.mode === 'dbl') return settleDbl();
+    if (X[G.mode]) return xSettle();
     const o = G.over, st = G.st, me = o.winner === 'me'; G.ph = 'dead'; G.until = G.now + 1.75; G.slow = 0; sit(''); hudPads();
     let good = me, text = E.WHY[o.why] || '';
     if (o.why === 'landed') {
@@ -282,12 +287,14 @@
     } else flash(me ? (o.why === 'reached' ? '키친 도착!' : G.mode === 'ch2' ? '성공!' : '득점!') : '실점', text, 1.6);
     if (o.why !== 'landed') { const v = { net: 'net', long: 'long', wide: 'long', short: 'net', missed: 'missed', letout: 'letout', twobounce: 'bounce', kitchen: 'kitchen', hip: 'hip', reached: 'reached' }[o.why]; if (v) say(v); else if (me && G.ball && G.ball.q > .93) say('perfect'); }
     play(good ? 'cheer' : 'aww', good ? .55 : .4); pose(o.winner === 'op' ? 'win' : o.winner === 'me' ? 'sad' : 'ready');
+    if (save.coach) { const c = o.why === 'landed' && !good ? '십자선을 위로 올려 원을 노란 구역까지 깊게 두세요.' : o.winner === 'op' ? coachLine(o) : ''; if (c) { coach(c); G.until += .8; } }
     if (G.mode === 'ch1') { G.pips.push(good); }
     else if (G.mode === 'ch2') { G.pips.push(me); }
     else { if (me) G.me++; else G.op++; G.server = me ? 'me' : 'op'; }
     hudScore();
   }
   function after() {
+    if (X[G.mode]) return xAfter();
     if (G.mode === 'dbl') { if (G.prac ? Math.max(G.me, G.op) >= 5 : E.D.done(G.m)) return finish(G.prac ? G.me > G.op : G.m.us > G.m.them); return nextRally(); }
     const y = G.pips.filter(Boolean).length, n = G.pips.length - y;
     if (G.mode === 'ch1' && G.pips.length >= 10) return finish(y >= 6);
@@ -309,16 +316,19 @@
     const s = G.stat, tot = Object.values(s.use).reduce((a, b) => a + b, 0) || 1, y = G.pips.filter(Boolean).length;
     const res = G.mode === 'dbl' && !G.prac ? `${G.m.us} : ${G.m.them}` : G.mode === 'match' || G.mode === 'ch3' || G.mode === 'dbl' ? `${G.me} : ${G.op}` : G.mode === 'ch1' ? `${y} / 10` : `${y} / 3`;
     const more = s.early > s.late + 2 ? '누르는 때가 조금 빠릅니다. 원이 노란 띠에 들어온 뒤 누르세요.' : s.late > s.early + 2 ? '누르는 때가 조금 늦습니다. 원이 띠에 닿기 시작할 때 누르세요.' : win ? '타이밍이 안정적입니다.' : '상대의 준비 동작을 보고 패들을 먼저 바꿔 보세요.';
-    const nx = { ch1: 'ch2', ch2: 'ch3', ch3: 'match' }[G.mode];
-    setTimeout(() => {
+    const nx = { ch1: 'ch2', ch2: 'ch3', ch3: 'match' }[G.mode], top = E.PADDLES.reduce((a, p) => (s.use[p.id] || 0) > (s.use[a.id] || 0) ? p : a, E.PADDLES[0]);
+    G.result = { title: G.mode === 'match' ? `실전 경기 · ${E.RIVALS[G.rival].title}` : G.mode === 'dbl' ? `2:2 복식 · ${nm(G.partner)}와 함께` : `${CH[G.mode].no} ${CH[G.mode].name}`, sub: `${win ? (G.mode === 'match' || G.mode === 'dbl' ? '승리' : '통과') : '다시 도전'} · 난이도 ${E.LEVELS[save.level].name}`, score: res, unit: '', stars: null,
+      rows: [['완벽한 타격', Math.round(100 * s.perfect / Math.max(1, s.hit)) + '%'], ['최다 연속 타격', s.best], ['많이 쓴 패들', s.hit ? top.name : '-']] };
+    const show = () => {
       sheet(`<h2>${win ? (G.mode === 'match' || G.mode === 'dbl' ? '승리!' : '통과!') : '한 번 더!'}</h2>
       <div class="big"><div><b>${res}</b>${G.mode === 'match' || G.mode === 'ch3' || G.mode === 'dbl' ? '점수' : '성공'}</div><div><b>${Math.round(100 * s.perfect / Math.max(1, s.hit))}%</b>완벽한 타격</div><div><b>${s.best}</b>최다 연속 타격</div></div>
       <div class="use">${E.PADDLES.map(p => { const k = Math.round(100 * (s.use[p.id] || 0) / tot); return `<div style="--p:${p.color}"><span>${p.name}</span><span><i style="width:${k}%"></i></span><span>${k}%</span></div>`; }).join('')}</div>
-      <p>${gift}${more}</p>
+      <p>${gift}${more}</p><div class="mini"><button id="aCard">결과 카드 만들기</button></div>
       <div class="acts"><button class="sub" id="aBack">메뉴</button><button class="${win && nx ? 'sub' : 'go'}" id="aAgain">다시 하기</button>${win && nx ? `<button class="go" id="aNext">${CH[nx].name}</button>` : ''}</div>`);
       $('aBack').onclick = toMenu; $('aAgain').onclick = () => { hide(); begin(G.mode, G.rival); if (G.mode === 'dbl') startDbl(); };
-      if ($('aNext')) $('aNext').onclick = () => { hide(); nx === 'match' ? pickRival() : begin(nx); };
-    }, 900);
+      if ($('aNext')) $('aNext').onclick = () => { hide(); nx === 'match' ? pickRival() : begin(nx); }; $('aCard').onclick = () => shareSheet(show);
+    };
+    setTimeout(show, 900);
   }
   const unlocked = () => ['ch1', 'ch2', 'ch3'].filter(k => save.clear[k]).length + (Object.keys(save.clear).some(k => k.startsWith('m_')) ? 1 : 0);
 
@@ -334,6 +344,12 @@
   /* ---------- HUD ---------- */
   function hudScore() {
     if (G.mode === 'dbl') return hudScoreDbl();
+    if (X[G.mode]) {
+      const c = G.chal, m = G.mode, t = c.end ? Math.max(0, Math.ceil(c.end - G.now)) : 60;
+      $('score').innerHTML = `<span>${CH[m].name}</span><b>${m === 'tut' ? Math.min(5, G.tut.i + 1) + '/5' : c.score + '점'}</b><span>${m === 'c_wing' ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : m === 'c_dink' ? `남은 공 ${12 - c.n}` : m === 'c_rally' ? `연속 ${c.run}` : '쉬움'}</span>`;
+      $('pips').innerHTML = m === 'c_dink' ? Array.from({ length: 12 }, (_, i) => `<i class="${G.pips[i] === undefined ? '' : G.pips[i] === 2 ? 'y' : G.pips[i] ? 'h' : 'n'}"></i>`).join('') : m === 'c_rally' ? [0, 1, 2].map(i => `<i class="${i < c.lives ? 'y' : 'n'}"></i>`).join('') : m === 'tut' ? [0, 1, 2, 3, 4].map(i => `<i class="${i < G.tut.i ? 'y' : ''}"></i>`).join('') : '';
+      return;
+    }
     const r = E.RIVALS[G.rival], op = G.st ? E.paddle(G.st.opPad) : E.paddle(r.main), pts = G.mode === 'match' || G.mode === 'ch3', y = G.pips.filter(Boolean).length;
     $('score').innerHTML = pts ? `<span>나${G.mode === 'match' && G.server === 'me' ? ' · 서브' : ''}</span><b>${G.me}</b><b>${G.op}</b><span>${r.name}<i id="opi" title="${op.name}" style="background:${op.color}"></i></span>`
       : `<span>${CH[G.mode].no} ${CH[G.mode].name}</span><b>${G.mode === 'ch1' ? y + '/6' : y + '/3'}</b><span>${r.name}<i id="opi" title="${op.name}" style="background:${op.color}"></i></span>`;
@@ -381,6 +397,7 @@
     else if (G.ph === 'ready' && G.now > G.until) launch();
     else if (G.ph === 'ptserve' && G.now > G.until) ptServe();
     else if (G.ph === 'pin') stepPin();
+    else if (G.ph === 'tut') tutAim(dt);
     else if (G.ph === 'in') {
       const b = G.ball, t = G.now - G.t0;
       if (b.bounce && !G.bounced && t >= b.T) { G.bounced = true; play('bounce', .5); }
@@ -397,6 +414,7 @@
       else if (t > (s.tc && r.over.why === 'landed' ? s.T + .12 : s.T + .12)) rallyOver(r.over, 0);
     } else if (G.ph === 'ending' && G.now > G.until) settle();
     else if (G.ph === 'dead' && G.now > G.until) after();
+    if (G.mode === 'c_wing' && G.chal && G.chal.end) { const k = Math.max(0, Math.ceil(G.chal.end - G.now)); if (k !== G.chal.ls) { G.chal.ls = k; hudScore(); } }
 
     /* 상대 움직임 */
     if (G.mode !== 'dbl') { const k = 1 - Math.exp(-dt * 5.5); rv.x = lerp(rv.x, rv.tx, k); rv.z = lerp(rv.z, rv.tz, 1 - Math.exp(-dt * 3.2)); }
@@ -446,7 +464,7 @@
     const b = G.ph === 'in' ? G.ball : null; landRing.visible = !!(b && b.bounce && hints() && G.now - G.t0 < b.T); if (b) { landRing.position.x = b.land.x; landRing.position.z = b.land.z; }
 
     /* 조준 표시 */
-    const live = st && (G.ph === 'in' || G.ph === 'out' || G.ph === 'ready') && !(st.dbl && G.told && G.told.who === 'pt'), a = st ? aims() : null; mSoft.visible = mHard.visible = hipDot.visible = boxZone.visible = deepZone.visible = false; G.hip = false;
+    const live = st && (G.ph === 'in' || G.ph === 'out' || G.ph === 'ready' || G.ph === 'tut') && !(st.dbl && G.told && G.told.who === 'pt'), a = st ? aims() : null; mSoft.visible = mHard.visible = hipDot.visible = boxZone.visible = deepZone.visible = false; G.hip = false;
     if (st && G.ph === 'serve') { boxZone.visible = true; boxZone.position.x = st.px >= 0 ? -1.5 : 1.5; mHard.visible = true; mHard.position.x = a.sx; mHard.position.z = -5.95; }
     else if (live) {
       const ret = G.told && G.told.type === 'serve' || (G.ball && G.ph === 'in' && G.ball.type === 'serve'); if (G.mode === 'ch1') deepZone.visible = true;
@@ -454,13 +472,14 @@
       mSoft.position.x = a.soft.ax * 2.75; mSoft.position.z = ret ? -(3.6 + a.hard.ad * 1.55) : -(.65 + a.soft.ad * 1.2); mHard.position.x = a.hard.ax * (ret ? 2.75 : 2.85); mHard.position.z = ret ? -(4.8 + a.hard.ad * 1.55) : -(3.0 + a.hard.ad * 3.1);
       const bx = G.ball && G.ph === 'in' ? G.ball.hit : { x: G.camx, z: E.PZ[st.pos] - .5 }, uu = (-E.PZ[2] + .3 - bx.z) / (mHard.position.z - bx.z), cx = bx.x + (mHard.position.x - bx.x) * uu;
       const w = st.dbl ? ACT[st.O[0].home > 0 === cx > -.45 ? 0 : 1] : rv, ox = st.dbl ? st.O[w === rv ? 0 : 1].x : st.ox, up = st.dbl ? w.z > -3 : st.opos === 2 && rv.z > -3;
-      if (up && st.pos > 0 && hints()) {
+      if (up && st.pos > 0 && G.mode !== 'tut' && G.mode !== 'c_dink' && (hints() || G.mode === 'c_wing')) {
         hipDot.visible = true; hipDot.position.set(w.x - .28, w.s * .46, w.z + .05); hipDot.quaternion.copy(cam.quaternion);
         const rel = cx - ox; G.hip = rel > -.48 && rel < -.08 ? '치킨윙' : st.dbl && Math.abs(cx) < .32 ? '가운데' : '';
         hipDot.material.color.set(G.hip === '치킨윙' ? '#ff3b2f' : '#ffd834'); hipDot.scale.setScalar(G.hip === '치킨윙' ? 1.35 : 1);
       }
     }
     for (const [m, b] of [[mSoft, bSoft], [mHard, bHard]]) { b.visible = m.visible; b.position.set(m.position.x, .75, m.position.z); }
+    const tg = G.chal && G.ph !== 'off' && (G.mode === 'c_dink' || G.mode === 'tut') ? G.chal.tgt : null; tgtO.visible = tgtI.visible = !!tg; if (tg) { tgtO.position.x = tgtI.position.x = tg.x; tgtO.position.z = tgtI.position.z = tg.z; const k = 1 + Math.sin(G.real * 5) * .05; tgtO.scale.setScalar(k); }
     if (!G.mute) { R3.render(scene, cam); draw(); }
   }
   function opChip() { if (G.st.dbl) return hudScore(); const p = E.paddle(G.st.opPad), e = $('opi'); if (e) { e.style.background = p.color; e.title = p.name; } }
@@ -521,7 +540,7 @@
     g2.strokeStyle = '#fff'; g2.lineWidth = 1.4; g2.strokeRect(X(-3.05), Y(-6.7), 6.1 * k, 13.4 * k); g2.beginPath(); for (const s of [-1, 1]) { g2.moveTo(X(-3.05), Y(s * 2.13)); g2.lineTo(X(3.05), Y(s * 2.13)); g2.moveTo(X(0), Y(s * 2.13)); g2.lineTo(X(0), Y(s * 6.7)); } g2.stroke();
     g2.lineWidth = 3; g2.strokeStyle = '#14224a'; g2.beginPath(); g2.moveTo(X(-3.4), Y(0)); g2.lineTo(X(3.4), Y(0)); g2.stroke();
     const dot = (a, b, r, c) => { g2.fillStyle = '#14224a'; g2.beginPath(); g2.arc(X(a), Y(b), r + 1.8, 0, 7); g2.fill(); g2.fillStyle = c; g2.beginPath(); g2.arc(X(a), Y(b), r, 0, 7); g2.fill(); }, ring = (m, c) => { if (!m.visible) return; g2.strokeStyle = '#14224a'; g2.lineWidth = 4.5; g2.beginPath(); g2.arc(X(m.position.x), Y(m.position.z), 4.4, 0, 7); g2.stroke(); g2.strokeStyle = c; g2.lineWidth = 2.5; g2.stroke(); };
-    if (st.dbl) { const own = G.told ? G.told.who : ''; g2.fillStyle = '#ffffff3a'; if (own) g2.fillRect(X((own === 'me') === (st.home > 0) ? 0 : -3.05), Y(0), 3.05 * k, 6.7 * k); dot(ACT[1].x, ACT[1].z, 4.6, '#ff8a7a'); dot(ACT[2].x, ACT[2].z, 4.6, '#8dffb0'); } dot(rv.x, rv.z, 4.6, '#ff8a7a'); dot(G.camx, Math.max(2.3, G.camz - 1.55), 4.6, '#ffffff'); ring(mSoft, '#22c8f5'); ring(mHard, '#ff7a45'); if (ball.visible && G.ph !== 'serve' && G.ph !== 'ptserve') dot(ball.position.x, clamp(ball.position.z, -7.4, 7.4), 2.8, '#ffe02e');
+    if (st.dbl) { const own = G.told ? G.told.who : ''; g2.fillStyle = '#ffffff3a'; if (own) g2.fillRect(X((own === 'me') === (st.home > 0) ? 0 : -3.05), Y(0), 3.05 * k, 6.7 * k); dot(ACT[1].x, ACT[1].z, 4.6, '#ff8a7a'); dot(ACT[2].x, ACT[2].z, 4.6, '#8dffb0'); } dot(rv.x, rv.z, 4.6, '#ff8a7a'); dot(G.camx, Math.max(2.3, G.camz - 1.55), 4.6, '#ffffff'); if (tgtO.visible) { g2.strokeStyle = '#ffe02e'; g2.lineWidth = 3; g2.beginPath(); g2.arc(X(tgtO.position.x), Y(tgtO.position.z), .56 * k, 0, 7); g2.stroke(); } ring(mSoft, '#22c8f5'); ring(mHard, '#ff7a45'); if (ball.visible && G.ph !== 'serve' && G.ph !== 'ptserve') dot(ball.position.x, clamp(ball.position.z, -7.4, 7.4), 2.8, '#ffe02e');
   }
   function rr2(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.fill(); }
   function label(t, x, y, s, c) { g2.font = `${s}px Jua, "Noto Sans KR", sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round'; g2.lineWidth = s * .28; g2.strokeStyle = '#14224a'; g2.strokeText(t, x, y); g2.fillStyle = c; g2.fillText(t, x, y); }
@@ -608,6 +627,7 @@
     else { const ev = E.D.point(m, me ? 'us' : 'them'); head = ev === 'point' ? (me ? '득점!' : '실점') : ev === 'second' ? (me ? '서브 하나를 뺏었어요' : '세컨드 서버') : me ? '사이드아웃! 우리 서브' : '사이드아웃! 상대 서브'; if (ev === 'second' && !me) say('second', true); else if (ev === 'sideout') say(me ? 'soUs' : 'soThem', true); }
     flash(head, E.WHY[o.why] || '', 1.8); play(me ? 'cheer' : 'aww', me ? .55 : .4); for (const a of [rv, ACT[1]]) act(a, me ? 'sad' : 'win', false, 1.9); act(ACT[2], me ? 'win' : 'sad', false, 1.9);
     mateChip(me ? '나이스!' : '괜찮아요!'); setTimeout(() => shout(G.partner, me ? 'nice' : 'ok'), 350); hudScore();
+    if (!me && save.coach && (['net', 'long', 'wide', 'short', 'kitchen', 'twobounce'].includes(o.why) || (o.why === 'missed' && G.try && (G.try.early || G.try.late)))) { const c = coachLine(o); if (c) { coach(c); G.until += .8; } }
   }
   function mateChip(t) { const e = $('mate'); if (G.mode !== 'dbl') return; if (e.dataset.p !== G.partner) { e.dataset.p = G.partner; facePic(e.querySelector('.pic'), G.partner, 0); e.querySelector('b').textContent = nm(G.partner); } const u = $('mateSay'); u.textContent = t || ''; u.hidden = !t; const p = G.st && E.paddle(G.st.pt.pad); e.style.setProperty('--p', p ? p.color : '#fff'); }
   function hudCall(b) { const ok = b && !b.lock && !b.called && (b.callable || Math.abs(b.hit.x) < 1.5); $('cMe').classList.toggle('hot', !!(ok && b.who !== 'me')); $('cPt').classList.toggle('hot', !!(ok && b.who === 'me')); }
@@ -618,16 +638,237 @@
     $('pips').innerHTML = G.prac ? '' : `<span class="srv ${m.serving}">${who ? who + ' 서브 · ' : ''}${m.us === 0 && m.them === 0 && m.num === 2 ? '시작 서버' : m.num === 1 ? '첫 번째 서버' : '두 번째 서버'}</span>`;
   }
 
+  /* ---------- 손풀기 · 도전 · 오늘의 도전 ---------- */
+  const SITE = 'https://scarfhero628-star.github.io/first-shot/';
+  const STAR = '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.5 7.1.7-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.7z" stroke="#14224a" stroke-width="1.7" stroke-linejoin="round" fill="';
+  const stars = n => [0, 1, 2].map(i => STAR + (i < n ? '#ffc21a' : '#d3dbf3') + '"/></svg>').join('');
+  const CHAL = {
+    dink: { name: '딩크 표적', no: '표적', rival: 'eunju', bg: 'bg2', song: 'm3', star: [8, 14, 20], brief: '공 12개를 키친 안 과녁에', goal: '공 12개가 딩크로 옵니다. 튄 다음 「소프트」로 쳐서 키친 안 노란 과녁에 떨어뜨리세요. 과녁 안은 1점, 한가운데는 2점입니다.', tip: '파란 원을 과녁에 맞춰 두고 기다렸다가 치세요.' },
+    rally: { name: '끝없는 랠리', no: '랠리', rival: 'rina', bg: 'bg3', song: 'm4', star: [15, 35, 65], brief: '목숨 3개로 최대한 길게', goal: '목숨 3개로 랠리를 최대한 길게 이어 가세요. 받아 넘길 때마다 1점, 상대가 실수하면 2점을 더 받습니다. 이어 갈수록 공이 빨라집니다.', tip: '딩크는 소프트로 낮게, 빠른 공은 짧게 막아 넘기세요.' },
+    wing: { name: '치킨윙 사격', no: '사격', rival: 'taeho', bg: 'bg1', song: 'm2', star: [5, 10, 15], brief: '60초 동안 몸쪽을 노려', goal: '60초 동안 점수를 모으세요. 상대 몸쪽의 빨간 점(치킨윙)을 「강타」로 뚫으면 3점, 다른 득점은 1점이고, 실점하면 1점을 잃습니다.', tip: '십자선이 빨갛게 바뀌면 치킨윙을 겨눈 것입니다. 뜬 공은 강타로 바로 끝내세요.' }
+  };
+  function today() {
+    const k = new Date(Date.now() + 9 * 36e5), n = Math.floor(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) / 864e5);
+    return { d: k.toISOString().slice(0, 10), n, id: ['dink', 'rally', 'wing'][n % 3], label: `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일` };
+  }
+  const X = {};
+  const lvOf = () => G.chal && G.chal.daily ? 'normal' : save.level;
+  const nStar = (id, v) => CHAL[id].star.filter(s => v >= s).length;
+  const dailyBest = d => save.daily && save.daily.d === d ? save.daily.best : 0;
+  function xBegin(mode, daily) {
+    const tut = mode === 'tut', c = tut ? null : CHAL[mode.slice(2)], dy = today();
+    if (tut && !save.tut) { save.tut = 1; store(); } G.lastMine = G.lastIn = null; G.try = null;
+    E.dbl = false; document.body.classList.remove('dbl');
+    Object.assign(G, { mode, rival: tut ? 'eunju' : c.rival, me: 0, op: 0, pips: [], focus: 0, slow: 0, ph: 'off', over: null, ball: null, result: null, stat: { hit: 0, perfect: 0, use: {}, best: 0, early: 0, late: 0 },
+      chal: { daily: !!daily, d: dy.d, label: dy.label, score: 0, n: 0, lives: 3, run: 0, top: 0, a: 0, b: 0, c: 0, end: 0, tgt: null, feed: daily ? E.seeded(dy.n * 2654435761 + 17) : null }, tut: { i: 0 } });
+    theme(tut ? 'bg2' : c.bg); song(tut ? 'm3' : c.song); setRival(G.rival);
+    $('menu').hidden = true; $('hud').hidden = false; $('msg').className = ''; sit(''); coach('');
+    G.pad = mode === 'c_dink' || tut ? 'jb' : 'j2'; G.st = null; ball.visible = false;
+    rv.x = rv.tx = 0; rv.z = rv.tz = -2.5; pose('ready'); camSnap(2); hudScore(); hudPads();
+    tut ? tutIntro() : xIntro();
+  }
+  function xIntro() {
+    const id = G.mode.slice(2), c = CHAL[id], r = E.RIVALS[G.rival], ch = G.chal, best = ch.daily ? dailyBest(ch.d) : save.best[id + '_' + save.level];
+    sheet(`<div class="who"><div class="pic" id="face"></div><div><h2>${ch.daily ? '오늘의 도전' : '도전'} · ${c.name}</h2><p><b>${r.title}</b><br>“${r.line}”</p><p>${ch.daily ? `${ch.label} · 보통 난이도. 오늘 하루는 모두 같은 종목과 같은 순서의 공으로 시작합니다.` : `난이도 ${E.LEVELS[save.level].name}.`}${best ? ` 최고 기록 ${best}점.` : ''}</p></div></div>
+      <p>${c.goal} ${c.tip}</p><p class="rate">${stars(1)}${c.star[0]}점 ${stars(2)}${c.star[1]}점 ${stars(3)}${c.star[2]}점</p>
+      <div class="acts"><button class="sub" id="aBack">메뉴</button><button class="go" id="aGo">시작</button></div>`);
+    facePic($('face'), G.rival, 0); $('aBack').onclick = toMenu;
+    $('aGo').onclick = () => { hide(); audioOn(); play('whistle', .5); G.ph = 'wait'; G.until = G.now + .7; if (id === 'wing') G.chal.end = G.until + 60; hudScore(); };
+  }
+  function xState() {
+    const st = G.st = E.start('ch3', G.rival, lvOf()); st.feed = G.chal.feed; if (st.feed) st.ox = (st.feed() - .5) * .9; return st;
+  }
+  function xServe(st, type, wait) {
+    st.inc = E.feedBall(st, type); rv.tx = st.ox; rv.tz = -E.PZ[st.opos];
+    G.ph = 'ready'; G.until = G.now + (wait || .95); pose(st.inc.pose === 'hit' ? 'windup' : 'soft'); hudSwaps(); flash(''); tell(st.inc); hudPads(); hudScore();
+  }
+  X.c_dink = {
+    next() {
+      const ch = G.chal; if (ch.n >= 12) return xFinish();
+      const st = xState(), f = st.feed || Math.random; st.px = 0;
+      ch.tgt = { x: (f() * 2 - 1) * 2.0, z: -(1.0 + f() * .55) };
+      st.answer = sh => { const d = Math.hypot(sh.land.x - ch.tgt.x, sh.land.z - ch.tgt.z), k = sh.kind === 'hard' ? 0 : d < .3 ? 2 : d < .62 ? 1 : 0; return { shot: sh, over: { winner: k ? 'me' : 'none', why: 'tg' + k + (sh.kind === 'hard' ? 'h' : '') }, reply: null }; };
+      xServe(st, 'dink');
+    }
+  };
+  X.c_rally = {
+    next() {
+      const ch = G.chal; if (ch.lives <= 0) return xFinish();
+      const st = xState(), k = ch.score; st.lv = Object.assign({}, st.lv, { s: st.lv.s * (1 + Math.min(.4, k * .008)), win: Math.max(.045, st.lv.win * (1 - k * .012)) }); st.rival = Object.assign({}, st.rival, { hard: Math.min(.95, st.rival.hard + k * .01) });
+      st.answer = sh => { const r = E.answer(st, sh); ch.score++; ch.run++; ch.top = Math.max(ch.top, ch.run); hudScore(); return r; };
+      xServe(st, 'dink');
+    }
+  };
+  X.c_wing = {
+    next() {
+      const ch = G.chal; if (ch.end && G.now >= ch.end) return xFinish();
+      const st = xState(), f = st.feed || Math.random; st.rival = Object.assign({}, st.rival, { bodyWeak: .25 }); xServe(st, f() < .5 ? 'popup' : 'dink');
+    }
+  };
+  const TUT = () => { const t = document.body.classList.contains('touch'); return [
+    { aim: { x: -1.25, z: -1.2 }, h: '조준', t: t ? '화면을 밀어 파란 원을 노란 과녁에 넣으세요' : '마우스를 움직여 파란 원을 노란 과녁에 넣으세요' },
+    { aim: { x: 1.25, z: -1.2 }, h: '조준', t: '이번에는 오른쪽 과녁입니다' },
+    { ball: 'dink', want: 'soft', h: '소프트', t: '딩크가 옵니다 · 튄 다음 원이 노란 띠에 들어오면 「소프트」' },
+    { ball: 'popup', want: 'hard', h: '강타', t: '뜬 공입니다 · 「강타」로 마무리하세요' },
+    { ball: 'return', back: true, h: '튄 다음 치기', t: '멀리서 온 공은 한 번 튄 다음에 칩니다 · 소프트나 강타' }
+  ]; };
+  X.tut = {
+    next() {
+      const s = TUT()[G.tut.i]; if (!s) return tutEnd(); G.tut.s = s;
+      const st = G.st = E.start('ch3', 'eunju', 'easy'); flash(`${G.tut.i + 1}/5 ${s.h}`, '', 1.1);
+      if (s.aim) { G.ph = 'tut'; G.tut.hold = 0; G.chal.tgt = s.aim; rv.tx = 0; rv.tz = -2.5; pose('ready'); sit(s.t, '#14224a'); hudScore(); hudPads(); return; }
+      G.chal.tgt = null; if (s.back) { st.pos = 0; st.opos = 0; st.ox = 0; st.px = .4; st.shots = 1; }
+      st.answer = sh => ({ shot: sh, over: { winner: 'me', why: 'tut' }, reply: null });
+      st.inc = E.feedBall(st, s.ball); rv.tx = st.ox; rv.tz = -E.PZ[st.opos]; G.ph = 'ready'; G.until = G.now + 1.7; pose(st.inc.pose === 'hit' ? 'windup' : 'soft'); G.told = st.inc; sit(s.t, '#14224a'); hudScore(); hudPads();
+    }
+  };
+  function tutAim(dt) {
+    const t = G.chal.tgt; if (!t) return; G.tut.hold = Math.abs(mSoft.position.x - t.x) < .45 && Math.abs(mSoft.position.z - t.z) < .8 ? G.tut.hold + dt : 0;
+    if (G.tut.hold > .35) { G.tut.i++; G.ph = 'dead'; G.until = G.now + .9; G.chal.tgt = null; sit(''); play('cheer', .35); flash('좋아요!', '', .8); hudScore(); }
+  }
+  function tutIntro() {
+    sheet(`<h2>30초 손풀기</h2><p>조준, 소프트, 강타, 튄 다음 치기를 공 몇 개로 직접 해 봅니다. 쉬움 난이도로 진행하고, 틀리면 같은 공을 다시 보내 드립니다.</p><div class="acts"><button class="sub" id="aBack">메뉴</button><button class="go" id="aGo">시작</button></div>`);
+    $('aBack').onclick = () => { save.tut = 1; store(); toMenu(); }; $('aGo').onclick = () => { hide(); audioOn(); play('whistle', .5); G.ph = 'wait'; G.until = G.now + .6; };
+  }
+  function tutEnd() {
+    G.ph = 'off'; G.ball = null; ball.visible = false; sit(''); coach(''); save.tut = 1; store(); play('fanfare', .7); say('clear', true); pose('sad');
+    setTimeout(() => {
+      sheet(`<h2>손풀기 끝!</h2><div class="keys"><div><b>조준</b>화면을 밀면(PC는 마우스) 파란 원과 주황 원이 움직입니다</div><div><b>소프트</b>낮고 짧게 보냅니다. 딩크·드롭·리셋</div><div><b>강타</b>빠르고 깊게 보냅니다. 뜬 공 마무리·드라이브</div><div><b>튄 다음 치기</b>리턴·서드샷·키친에 떨어지는 공</div></div>
+        <p>점수를 잃으면 다음에 할 일을 한 줄로 알려 드립니다. 설정에서 끌 수 있습니다.</p><div class="acts"><button class="sub" id="aBack">메뉴</button><button class="go" id="aGo">1장 시작</button></div>`);
+      $('aBack').onclick = toMenu; $('aGo').onclick = () => { hide(); begin('ch1'); };
+    }, 700);
+  }
+  function firstRun(go) {
+    sheet(`<h2>처음 오셨나요?</h2><p>30초 손풀기로 조준, 소프트, 강타, 튄 다음 치기를 먼저 익혀 보세요.</p><div class="acts"><button class="sub" id="aSkip">건너뛰기</button><button class="go" id="aGo">손풀기</button></div>`);
+    $('aSkip').onclick = () => { save.tut = 1; store(); hide(); go(); }; $('aGo').onclick = () => { hide(); xBegin('tut'); };
+  }
+  function xSettle() {
+    const o = G.over, ch = G.chal, m = G.mode; G.ph = 'dead'; G.until = G.now + (m === 'tut' ? 1.4 : 1.15); G.slow = 0; sit(''); G.told = null; hudPads();
+    let head = '', sub = E.WHY[o.why] || '', good = false, tip = '';
+    if (m === 'tut') {
+      const s = G.tut.s, mine = G.lastMine || {};
+      if (o.why === 'tut' && (!s.want || mine.kind === s.want)) { good = true; head = '잘했어요!'; sub = ''; G.tut.i++; }
+      else { head = '한 번 더'; tip = o.why === 'tut' ? (s.want === 'soft' ? '이번에는 「소프트」로 쳐 보세요.' : '뜬 공은 「강타」로 끝냅니다.') : coachLine(o); }
+    } else if (m === 'c_dink') {
+      const k = o.why.startsWith('tg') ? +o.why[2] : 0; ch.n++; ch.score += k; G.pips.push(k); if (k === 2) ch.a++; else if (k === 1) ch.b++; else ch.c++;
+      good = k > 0; head = k === 2 ? '한가운데! +2' : k === 1 ? '명중! +1' : '빗나감'; if (o.why.startsWith('tg')) sub = '';
+      tip = o.why === 'tg0h' ? '딩크는 「소프트」로 칩니다.' : k ? '' : o.why === 'tg0' ? '파란 원을 과녁에 더 가깝게 맞춰 두세요.' : coachLine(o);
+    } else if (m === 'c_rally') {
+      if (o.winner === 'me') { ch.score += 2; ch.a++; good = true; head = '상대 실수 +2'; }
+      else { ch.lives--; ch.run = 0; ch.c++; head = ch.lives > 0 ? `목숨 ${ch.lives}개 남음` : '랠리 끝'; tip = coachLine(o); }
+    } else if (m === 'c_wing') {
+      if (o.winner === 'me') { const hip = o.why === 'hip'; ch.score += hip ? 3 : 1; hip ? ch.a++ : ch.b++; good = true; head = hip ? '치킨윙! +3' : '득점 +1'; if (hip) say('hip'); }
+      else { ch.score = Math.max(0, ch.score - 1); ch.c++; head = '실점 −1'; tip = coachLine(o); }
+    }
+    flash(head, sub, 1.5); play(good ? 'cheer' : 'aww', good ? .5 : .35); pose(good ? 'sad' : o.winner === 'op' ? 'win' : 'ready'); hudScore();
+    if (tip && (save.coach || m === 'tut')) { coach(tip); G.until += .8; }
+  }
+  function xAfter() {
+    const m = G.mode, ch = G.chal;
+    if ((m === 'c_dink' && ch.n >= 12) || (m === 'c_rally' && ch.lives <= 0) || (m === 'c_wing' && G.now >= ch.end)) return xFinish();
+    nextRally();
+  }
+  function xFinish() {
+    if (G.mode === 'tut') return tutEnd();
+    G.ph = 'off'; G.ball = null; ball.visible = false; sit(''); coach(''); if (music) music.volume = .3;
+    const id = G.mode.slice(2), c = CHAL[id], ch = G.chal, sc = ch.score, n = nStar(id, sc), k = id + '_' + save.level; let rec = false;
+    if (ch.daily) { if (!save.daily || save.daily.d !== ch.d) save.daily = { d: ch.d, best: 0, tries: 0 }; save.daily.tries++; if (sc > save.daily.best) { rec = save.daily.tries > 1; save.daily.best = sc; } }
+    else { if (sc > (save.best[k] || 0)) { rec = (save.best[k] || 0) > 0; save.best[k] = sc; } }
+    store(); play(n ? 'fanfare' : 'aww', .8); say(n ? 'clear' : 'lose', true); pose(n ? 'sad' : 'win');
+    const rows = id === 'dink' ? [['한가운데', ch.a], ['명중', ch.b], ['빗나감', ch.c]] : id === 'rally' ? [['최장 연속', ch.top], ['상대 실수', ch.a], ['남은 목숨', Math.max(0, ch.lives)]] : [['치킨윙', ch.a], ['다른 득점', ch.b], ['실점', ch.c]];
+    const best = ch.daily ? save.daily.best : save.best[k], lv = ch.daily ? '보통' : E.LEVELS[save.level].name;
+    const tip = id === 'dink' ? (ch.c > ch.a + ch.b ? '파란 원을 먼저 과녁에 맞춰 두고, 공이 튄 다음 치세요.' : ch.a < ch.b ? '「완벽!」 타이밍일수록 원 한가운데에 가깝게 떨어집니다.' : '조준과 타이밍이 모두 좋습니다.')
+      : id === 'rally' ? (G.stat.late > G.stat.early + 2 ? '누르는 때가 조금 늦습니다. 원이 띠에 닿기 시작할 때 누르세요.' : G.stat.early > G.stat.late + 2 ? '누르는 때가 조금 빠릅니다. 원이 띠에 들어온 뒤 누르세요.' : '빠른 공이 오면 J2CR, 몸쪽 공이 오면 코랄프로로 바꿔 보세요.')
+      : (ch.a === 0 ? '십자선이 빨갛게 바뀔 때 강타하면 치킨윙 3점입니다.' : ch.c > ch.a + ch.b ? '실점이 많습니다. 낮은 딩크로 기다리다가 뜬 공이나 몸쪽을 노리세요.' : '좋습니다. 뜬 공은 바로 끝내고, 딩크 사이에 치킨윙을 노리세요.');
+    G.result = { title: (ch.daily ? `오늘의 도전 ${ch.label} · ` : '도전 · ') + c.name, sub: `${lv} 난이도 · 최고 기록 ${best}점`, score: sc, unit: '점', stars: n, rows };
+    const show = () => {
+      sheet(`<h2>${ch.daily ? '오늘의 도전 끝!' : '도전 끝!'}</h2><div class="rate big3">${stars(n)}${rec ? '<em>기록 갱신!</em>' : ''}</div>
+        <div class="big"><div><b>${sc}점</b>${c.name}</div>${rows.map(r => `<div><b>${r[1]}</b>${r[0]}</div>`).join('')}</div>
+        <p>최고 기록 ${best}점 (${ch.daily ? '오늘' : lv}). ${n < 3 ? `별 ${n + 1}개까지 ${c.star[n] - sc}점 남았습니다.` : '별 세 개를 모두 모았습니다!'} ${tip}</p>
+        <div class="acts"><button class="sub" id="aBack">메뉴</button><button class="sub" id="aAgain">다시 하기</button><button class="go" id="aCard">결과 카드</button></div>`);
+      $('aBack').onclick = toMenu; $('aAgain').onclick = () => { hide(); xBegin(G.mode, ch.daily); }; $('aCard').onclick = () => shareSheet(show);
+    };
+    setTimeout(show, 900);
+  }
+  function chalSheet() {
+    const dy = today(), dc = CHAL[dy.id], db = dailyBest(dy.d), tag = (id, v) => v ? `<em>${stars(nStar(id, v))} ${v}점</em>` : '';
+    sheet(`<h2>도전</h2><div class="modes cl">
+      <button class="mode dy" data-c="daily"><span class="no">오늘</span><span><b>오늘의 도전 · ${dc.name}</b><span>${dy.label} · 보통 난이도 · 모두 같은 순서의 공</span></span>${tag(dy.id, db)}</button>
+      ${['dink', 'rally', 'wing'].map(id => `<button class="mode" data-c="${id}"><span class="no">${CHAL[id].no}</span><span><b>${CHAL[id].name}</b><span>${CHAL[id].brief}</span></span>${tag(id, save.best[id + '_' + save.level])}</button>`).join('')}
+      </div><p>도전 3종은 지금 난이도(${E.LEVELS[save.level].name})로 하고, 난이도마다 최고 기록을 따로 남깁니다. 오늘의 도전은 날마다 종목이 바뀌고 모두 보통 난이도입니다.</p>
+      <div class="acts"><button class="go" id="aBack">닫기</button></div>`);
+    $('aBack').onclick = hide; $('card').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { hide(); const c = b.dataset.c; c === 'daily' ? xBegin('c_' + dy.id, true) : xBegin('c_' + c); });
+  }
+
+  /* 실점 뒤 한 줄 코칭 */
+  const PART = { jb: '가', co: '가', m1: '가', j2: '이' };
+  const bestPad = s => { const id = E.bestFor(s); return id ? E.paddle(id).name + PART[id] : ''; };
+  function coach(t) { const e = $('coach'); if (!e) return; e.textContent = t || ''; e.className = t ? 'on' : ''; }
+  function coachLine(o) {
+    const me = G.lastMine || {}, b = G.lastIn, tr = G.try || {}, sv = me.type === 'serve';
+    const weak = me.sit && E.mod(me.pad, me.sit) < 0 && bestPad(me.sit) ? ` 이 공(${E.SIT[me.sit]})에는 ${bestPad(me.sit)} 강합니다.` : '';
+    switch (o.why) {
+      case 'short': return '서브 게이지가 낮을 때 눌렀어요. 노란 칸에 왔을 때 누르세요.';
+      case 'long': return sv ? '서브 게이지가 높을 때 눌렀어요. 노란 칸에 왔을 때 누르세요.' : (me.kind === 'hard' ? '강타가 길었어요. 주황 원을 조금 앞으로 당기세요.' : '공이 길었어요. 원을 조금 앞으로 당기세요.') + weak;
+      case 'wide': return sv ? '서브는 대각선 노란 상자 안을 노리세요.' : '옆으로 나갔어요. 원을 사이드라인에서 반 걸음 안쪽에 두세요.' + weak;
+      case 'net': return (me.q < .6 ? '타이밍이 벗어나 네트에 걸렸어요. 원이 노란 띠 가운데일 때 치세요.' : '네트에 걸렸어요. 「완벽!」에 가깝게 치면 더 높게 넘어갑니다.') + weak;
+      case 'kitchen': return '키친에 떨어지는 공은 한 번 튄 다음에 칩니다.';
+      case 'twobounce': return '리턴과 서드샷은 한 번 튄 다음에 칩니다.';
+      case 'missed':
+        if (tr.late > tr.early) return '늦었어요. 원이 노란 띠에 닿기 시작할 때 누르세요.';
+        if (tr.early) return '빨랐어요. 원이 노란 띠에 들어온 뒤 누르세요.';
+        if (b && b.hard && me.float > .55) return '내 소프트가 높이 떠서 상대가 공격했어요. 원 한가운데에서 치면 낮게 깔립니다.';
+        if (b && b.type === 'wide') return `먼 공이었어요. ${bestPad('reach')} 길어서 잘 닿습니다.`;
+        if (b && b.type === 'body') return `몸쪽 공은 원이 빨리 줄어요. ${bestPad('body')} 강하니 미리 바꿔 두세요.`;
+        if (b && (b.type === 'fast' || b.type === 'smash')) return '빠른 공이었어요. 상대가 팔을 뒤로 빼면 바로 누를 준비를 하세요.';
+        return '공이 오면 원이 작아집니다. 노란 띠에 들어올 때 소프트나 강타를 누르세요.';
+    }
+    return '';
+  }
+
+  /* 결과 카드 */
+  async function cardCanvas(r) {
+    try { await Promise.all([document.fonts.load('80px Jua', '퍼스트샷 0'), document.fonts.load('500 30px "Noto Sans KR"', '가 0')]); } catch (e) { }
+    const w = 1080, h = 1350, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = IMG.title;
+    x.fillStyle = '#1d4ed0'; x.fillRect(0, 0, w, h);
+    if (im) { const s = Math.max(w / im.width, 760 / im.height); x.drawImage(im, (w - im.width * s) / 2 + 60, 0, im.width * s, im.height * s); }
+    const gr = x.createLinearGradient(0, 520, 0, 780); gr.addColorStop(0, '#1d4ed000'); gr.addColorStop(1, '#1d4ed0'); x.fillStyle = gr; x.fillRect(0, 520, w, 262); x.fillStyle = '#1d4ed0'; x.fillRect(0, 780, w, h - 780);
+    const T2 = (t, X0, Y0, f, col, st, sw, al) => { x.font = f; x.textAlign = al || 'left'; x.lineJoin = 'round'; if (st) { x.lineWidth = sw; x.strokeStyle = st; x.strokeText(t, X0, Y0); } x.fillStyle = col; x.fillText(t, X0, Y0); };
+    const box = (X0, Y0, bw, bh, rad, col) => { x.fillStyle = col; x.beginPath(); x.roundRect ? x.roundRect(X0, Y0, bw, bh, rad) : x.rect(X0, Y0, bw, bh); x.fill(); };
+    T2('퍼스트샷', 60, 175, '128px Jua', '#fff', '#1d4ed0', 34); T2('1인칭 피클볼', 66, 258, '54px Jua', '#ffd834', '#1d4ed0', 20);
+    box(60, 600, 960, 560, 44, '#fffdf4');
+    T2(r.title, 540, 688, '52px Jua', '#14224a', null, 0, 'center'); T2(r.sub, 540, 740, '500 30px "Noto Sans KR"', '#48557c', null, 0, 'center');
+    let y = 880; T2(r.score + r.unit, 540, y, `${String(r.score).length > 5 ? 128 : 150}px Jua`, '#1d4ed0', null, 0, 'center');
+    if (r.stars != null) { y += 20; for (let i = 0; i < 3; i++) { const cx = 540 + (i - 1) * 96, cy = y + 40; x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 17 : 40; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fillStyle = i < r.stars ? '#ffc21a' : '#d3dbf3'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#14224a'; x.stroke(); } y += 90; }
+    else y += 40;
+    const cw = 960 / r.rows.length; r.rows.forEach((q, i) => { const cx = 60 + cw * (i + .5); T2(String(q[1]), cx, y + 70, '60px Jua', '#14224a', null, 0, 'center'); T2(q[0], cx, y + 112, '500 28px "Noto Sans KR"', '#48557c', null, 0, 'center'); });
+    T2('기획·제작 박상민', 64, 1238, '40px Jua', '#fff'); T2('카메라로 QR을 찍으면 바로 플레이', 64, 1288, '500 28px "Noto Sans KR"', '#cfe0ff'); T2(SITE.replace('https://', ''), 64, 1326, '500 24px "Noto Sans KR"', '#a9c2ff');
+    if (IMG.qr) { box(870, 1180, 150, 150, 18, '#fff'); x.imageSmoothingEnabled = false; x.drawImage(IMG.qr, 880, 1190, 130, 130); }
+    return c;
+  }
+  async function shareSheet(back) {
+    const r = G.result; if (!r) return; const c = await cardCanvas(r), u = c.toDataURL('image/png'); let file = null;
+    try { const bl = await new Promise(k => c.toBlob(k, 'image/png')); file = new File([bl], '퍼스트샷_결과.png', { type: 'image/png' }); } catch (e) { }
+    const can = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    const text = `퍼스트샷 ${r.title} ${r.score}${r.unit}${r.stars != null ? ' ' + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : ''} ${SITE}`;
+    sheet(`<h2>결과 카드</h2><img class="shot" src="${u}" alt="결과 카드"><p>${can ? '「공유하기」로 카카오톡 등에 바로 보낼 수 있습니다.' : '이미지를 길게 누르거나 「저장하기」로 저장한 뒤 보내세요.'}</p>
+      <div class="acts"><button class="sub" id="aBack">돌아가기</button><button class="sub" id="aSave">저장하기</button>${can ? '<button class="go" id="aShare">공유하기</button>' : '<button class="go" id="aCopy">문구 복사</button>'}</div>`);
+    $('aBack').onclick = back; $('aSave').onclick = () => { const a = document.createElement('a'); a.href = u; a.download = '퍼스트샷_결과.png'; document.body.append(a); a.click(); a.remove(); };
+    if (can) $('aShare').onclick = () => navigator.share({ files: [file], title: '퍼스트샷', text }).catch(() => { });
+    else $('aCopy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { } $('aCopy').textContent = ok ? '복사했어요' : '복사 안 됨'; };
+  }
+
   /* ---------- 화면 전환 ---------- */
   function sheet(html) { $('card').innerHTML = html; $('sheet').hidden = false; $('card').scrollTop = 0; }
   function hide() { $('sheet').hidden = true; }
   $('sheet').onclick = e => { if (e.target === $('sheet') && !$('menu').hidden) hide(); };
   function toMenu() {
-    hide(); G.ph = 'off'; G.st = null; G.ball = null; ball.visible = shade.visible = false; $('hud').hidden = true; $('menu').hidden = false; song('m1'); if (music) music.volume = .6;
+    hide(); coach(''); sit(''); G.ph = 'off'; G.st = null; G.ball = null; G.chal = null; ball.visible = shade.visible = false; $('hud').hidden = true; $('menu').hidden = false; song('m1'); if (music) music.volume = .6;
     const done = k => save.clear[k] ? '<em>통과</em>' : '';
     $('modes').innerHTML = ['ch1', 'ch2', 'ch3'].map(k => `<button class="mode" data-m="${k}"><span class="no">${CH[k].no}</span><span><b>${CH[k].name}</b><span>${{ ch1: '깊숙한 곳을 노리는 장거리 저격', ch2: '부드럽게 떨어뜨리며 전진', ch3: '눈앞에서 벌이는 빠른 교전' }[k]}</span></span>${done(k)}</button>`).join('')
       + `<button class="mode m" data-m="match"><span class="no">실전</span><span><b>11점 경기</b><span>서브부터 마무리까지 한 랠리로</span></span>${Object.keys(save.clear).some(k => k.startsWith('m_')) ? '<em>승리</em>' : ''}</button>`
-      + `<button class="mode m d" data-m="dbl"><span class="no">복식</span><span><b>2:2 복식</b><span>파트너와 콜을 주고받으며</span></span>${Object.keys(save.clear).some(k => k.startsWith('d_')) ? '<em>승리</em>' : ''}</button>`;
+      + `<button class="mode m d" data-m="dbl"><span class="no">복식</span><span><b>2:2 복식</b><span>파트너와 콜을 주고받으며</span></span>${Object.keys(save.clear).some(k => k.startsWith('d_')) ? '<em>승리</em>' : ''}</button>`
+      + `<button class="mode x" data-m="chal"><span class="no">도전</span><span><b>도전 · 오늘의 도전</b><span>딩크 표적 · 끝없는 랠리 · 치킨윙 사격</span></span>${dailyBest(today().d) ? `<em>오늘 ${dailyBest(today().d)}점</em>` : ''}</button>`;
   }
   function pickRival() {
     sheet(`<h2>누구와 겨룰까요?</h2>${Object.values(E.RIVALS).map(r => `<button class="mode" data-r="${r.id}" style="grid-template-columns:84px 1fr auto;box-shadow:none;background:#e9effd"><span class="pic" data-f="${r.id}" style="height:84px;border-radius:12px;background-color:#bfe4ff;background-repeat:no-repeat"></span><span><b>${r.title}</b><span>${r.note}. 주 패들은 ${E.paddle(r.main).name}입니다.</span></span>${save.clear['m_' + r.id] ? '<em>승리</em>' : ''}</button>`).join('')}<div class="acts"><button class="sub" id="aBack">메뉴</button></div>`);
@@ -642,15 +883,20 @@
       <div class="acts"><button class="go" id="aBack">닫기</button></div>`);
     $('aBack').onclick = hide;
   }
+  const LVINFO = {
+    easy: '쉬움: 공이 실제의 58% 속도로 느리고 맞히는 폭이 넓습니다. 공 종류, 추천 패들, 튈 자리, 「지금!」 표시가 모두 나오고, 튀기 전에 쳐도 경고만 합니다.',
+    normal: '보통: 공이 74% 속도로 빨라지고 맞히는 폭이 좁아집니다. 공 종류와 패들 강점·약점은 보이지만 추천 패들과 「지금!」 표시는 없고, 튀기 전에 치면 실점합니다.',
+    hard: '어려움: 실제에 가까운 94% 속도에 맞히는 폭이 가장 좁고 도움말이 없습니다. 상대가 정면 강타를 거의 다 받아내니 옆과 치킨윙을 노리세요.'
+  };
   function setSheet() {
     const seg = (id, t, o, v) => `<div class="opt"><b>${t}</b><div class="seg" id="${id}">${o.map(([k, n]) => `<button data-v="${k}" class="${String(k) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>`, oo = [[true, '켜기'], [false, '끄기']], un = unlocked();
-    sheet(`<h2>설정</h2>${seg('sLevel', '난이도', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], save.level)}${seg('sHint', '공 종류와 추천 패들 알림', oo, save.hint)}${seg('sMusic', '배경음악', oo, save.music)}${seg('sSfx', '효과음', oo, save.sfx)}${seg('sVoice', '코치 음성', oo, save.voice)}${seg('sTrail', '공 궤적 색', ['흰색', '하늘', '귤색', '분홍', '황금'].slice(0, un + 1).map((n, i) => [i, n]), save.trail)}
-      <p>쉬움은 실제 속도의 약 58%, 보통은 74%, 어려움은 94%입니다. 장을 통과하면 공 궤적 색이 늘어납니다. 그림, 음악, 음성은 AI로 만들었습니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`);
-    const map = { sLevel: 'level', sHint: 'hint', sMusic: 'music', sSfx: 'sfx', sVoice: 'voice', sTrail: 'trail' };
-    for (const id in map) $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; save[map[id]] = v === 'true' ? true : v === 'false' ? false : id === 'sTrail' ? +v : v; store(); for (const b of $(id).children) b.classList.toggle('on', b === e.target); audioOn(); if (id === 'sMusic' && music) save.music ? music.play().catch(() => { }) : music.pause(); };
-    $('aBack').onclick = hide;
+    sheet(`<h2>설정</h2>${seg('sLevel', '난이도', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], save.level)}<p class="lv" id="lvInfo">${LVINFO[save.level]}</p>${seg('sHint', '공 종류와 추천 패들 알림', oo, save.hint)}${seg('sCoach', '실점 뒤 한 줄 코칭', oo, save.coach)}${seg('sMusic', '배경음악', oo, save.music)}${seg('sSfx', '효과음', oo, save.sfx)}${seg('sVoice', '코치 음성', oo, save.voice)}${seg('sTrail', '공 궤적 색', ['흰색', '하늘', '귤색', '분홍', '황금'].slice(0, un + 1).map((n, i) => [i, n]), save.trail)}
+      <p>장을 통과하면 공 궤적 색이 늘어납니다. 그림, 음악, 음성은 AI로 만들었습니다.</p><div class="acts"><button class="sub" id="aTut">손풀기 다시 하기</button><button class="go" id="aBack">닫기</button></div>`);
+    const map = { sLevel: 'level', sHint: 'hint', sCoach: 'coach', sMusic: 'music', sSfx: 'sfx', sVoice: 'voice', sTrail: 'trail' };
+    for (const id in map) $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; save[map[id]] = v === 'true' ? true : v === 'false' ? false : id === 'sTrail' ? +v : v; store(); for (const b of $(id).children) b.classList.toggle('on', b === e.target); audioOn(); if (id === 'sMusic' && music) save.music ? music.play().catch(() => { }) : music.pause(); if (id === 'sLevel') $('lvInfo').textContent = LVINFO[save.level]; };
+    $('aBack').onclick = hide; $('aTut').onclick = () => { hide(); xBegin('tut'); };
   }
-  $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; audioOn(); b.dataset.m === 'match' ? pickRival() : b.dataset.m === 'dbl' ? dblSheet() : begin(b.dataset.m); };
+  $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; audioOn(); const m = b.dataset.m, go = () => m === 'match' ? pickRival() : m === 'dbl' ? dblSheet() : m === 'chal' ? chalSheet() : begin(m); if (!save.tut) return firstRun(go); go(); };
   $('bPad').onclick = () => { audioOn(); padSheet(); }; $('bSet').onclick = () => { audioOn(); setSheet(); };
   /* 휴대폰 홈 화면 설치 (깃허브 주소로 열었을 때만) */
   let ask = null; const inApp = matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches || navigator.standalone;
@@ -662,7 +908,7 @@
       sheet(`<h2>휴대폰 앱으로 설치</h2>${kakao ? '<p><b>지금 열린 창에서는 설치할 수 없습니다.</b> 메뉴에서 「다른 브라우저로 열기」를 눌러 크롬이나 사파리로 여세요.</p>' : ''}<div class="keys">${ios ? '' : '<div><b>안드로이드 · 크롬</b>오른쪽 위 점 세 개 메뉴에서 「홈 화면에 추가」나 「앱 설치」를 누릅니다</div>'}<div><b>아이폰 · 사파리</b>공유 버튼을 누르고 「홈 화면에 추가」를 고릅니다</div></div><p>설치하면 주소창 없이 열리고, 한 번 실행한 뒤에는 인터넷 없이도 할 수 있습니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`); $('aBack').onclick = hide;
     };
   }
-  function pause() { if (G.ph === 'off' || !$('sheet').hidden) return; G.hold = true; sheet(`<h2>잠시 멈춤</h2><p>${CH[G.mode].name} 진행 중입니다.</p><div class="acts"><button class="sub" id="aBack">메뉴로 나가기</button><button class="go" id="aGo">계속하기</button></div>`); $('aBack').onclick = () => { G.hold = false; toMenu(); }; $('aGo').onclick = () => { hide(); G.hold = false; }; }
+  function pause() { if (G.ph === 'off' || !$('sheet').hidden) return; G.hold = true; sheet(`<h2>잠시 멈춤</h2><p>${CH[G.mode] ? CH[G.mode].name : ''} 진행 중입니다.</p><div class="acts"><button class="sub" id="aBack">메뉴로 나가기</button><button class="go" id="aGo">계속하기</button></div>`); $('aBack').onclick = () => { G.hold = false; toMenu(); }; $('aGo').onclick = () => { hide(); G.hold = false; }; }
   $('quit').onclick = pause; $('zone').onclick = zone;
 
   /* ---------- 조작 ---------- */
@@ -671,7 +917,7 @@
   let drag = null;
   addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { if (!$('hud').hidden) { G.aim.x = e.clientX / W; G.aim.y = e.clientY / H; } }
-    else if (drag && drag.id === e.pointerId) { G.aim.x = clamp(G.aim.x + (e.clientX - drag.x) / W * 1.7, .04, .96); G.aim.y = clamp(G.aim.y + (e.clientY - drag.y) / H * 1.5, .2, .75); drag.x = e.clientX; drag.y = e.clientY; }
+    else if (drag && drag.id === e.pointerId) { G.aim.x = clamp(G.aim.x + (e.clientX - drag.x) / W * 1.7, .04, .96); G.aim.y = clamp(G.aim.y + (e.clientY - drag.y) / H * (W < H ? .7 : 1.5), .2, .75); drag.x = e.clientX; drag.y = e.clientY; }
   });
   const stage = e => e.target === cv || e.target === ov || e.target.id === 'hud';
   addEventListener('pointerdown', e => {
@@ -693,7 +939,7 @@
   /* ---------- 시작 ---------- */
   let last = 0; G.real = 0;
   function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (!G.manual) { if (!G.hold && $('menu').hidden && ($('sheet').hidden || G.ph === 'off')) step(dt); } requestAnimationFrame(loop); }
-  G.step = step; G.press = press; G.swap = swap; G.begin = begin; G.rv = rv; G.cam = cam; G.hide = hide; G.proj = proj; G.call = call; G.startDbl = startDbl; G.dblSheet = dblSheet; G.save = save;
+  G.mk = () => ({ s: mSoft.position, v: mSoft.visible, t: tgtO.position, tv: tgtO.visible }); G.xBegin = xBegin; G.chalSheet = chalSheet; G.shareSheet = shareSheet; G.cardCanvas = cardCanvas; G.step = step; G.press = press; G.swap = swap; G.begin = begin; G.rv = rv; G.cam = cam; G.hide = hide; G.proj = proj; G.call = call; G.startDbl = startDbl; G.dblSheet = dblSheet; G.save = save;
   (async () => {
     const jobs = [...pics.map(n => () => loadImg(n)), ...sfx.map(n => () => loadBuf(n, n + '.mp3')), ...voices.map(n => () => loadBuf('v_' + n, 'v_' + n + '.mp3'))]; let n = 0;
     const bar = $('bar').firstElementChild;
