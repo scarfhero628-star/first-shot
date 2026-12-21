@@ -975,10 +975,42 @@
   function toMenu() {
     hide(); coach(''); sit(''); G.ph = 'off'; G.st = null; G.ball = null; G.chal = null; ball.visible = shade.visible = false; $('hud').hidden = true; $('menu').hidden = false; song('m1'); if (music) music.volume = .6;
     const done = k => save.clear[k] ? '<em>통과</em>' : '';
-    $('modes').innerHTML = ['ch1', 'ch2', 'ch3'].map(k => `<button class="mode" data-m="${k}"><span class="no">${CH[k].no}</span><span><b>${CH[k].name}</b><span>${{ ch1: '깊숙한 곳을 노리는 장거리 저격', ch2: '부드럽게 떨어뜨리며 전진', ch3: '눈앞에서 벌이는 빠른 교전' }[k]}</span></span>${done(k)}</button>`).join('')
-      + `<button class="mode m" data-m="match"><span class="no">실전</span><span><b>11점 경기</b><span>서브부터 마무리까지 한 랠리로</span></span>${Object.keys(save.clear).some(k => k.startsWith('m_')) ? '<em>승리</em>' : ''}</button>`
-      + `<button class="mode m d" data-m="dbl"><span class="no">복식</span><span><b>2:2 복식</b><span>파트너와 콜을 주고받으며</span></span>${Object.keys(save.clear).some(k => k.startsWith('d_')) ? '<em>승리</em>' : ''}</button>`
-      + `<button class="mode x" data-m="chal"><span class="no">도전</span><span><b>도전 · 오늘의 도전</b><span>딩크 표적 · 끝없는 랠리 · 치킨윙 사격</span></span>${dailyBest(today().d) ? `<em>오늘 ${dailyBest(today().d)}점</em>` : ''}</button>`;
+    const n3 = ['ch1', 'ch2', 'ch3'].filter(k => save.clear[k]).length, wins = Object.keys(save.clear).filter(k => k.startsWith('m_') || k.startsWith('d_')).length, db = dailyBest(today().d);
+    $('modes').innerHTML = `<button class="mode big p" data-m="prac"><span class="no">${ICON.prac}</span><span><b>연습</b><span>손풀기 · 1~3장</span></span>${n3 ? `<em>${n3}/3 통과</em>` : ''}</button>`
+      + `<button class="mode big m" data-m="play"><span class="no">${ICON.play}</span><span><b>경기</b><span>11점 단식 · 2:2 복식</span></span>${wins ? `<em>승리 ${wins}</em>` : ''}</button>`
+      + `<button class="mode big x" data-m="chal"><span class="no">${ICON.chal}</span><span><b>도전</b><span>오늘의 도전 · 도전 3종</span></span>${db ? `<em>오늘 ${db}점</em>` : ''}</button>`;
+  }
+  const ICON = {
+    prac: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>',
+    chal: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.2 5 5.2 5 10a5 5 0 0 1-10 0c0-2.8 1.8-4 2.2-6 1 1 1.8 2 1.8 3.2 1.2-2 1.4-4.2 1-7.2z"/></svg>'
+  };
+  const DESC = { ch1: '깊숙한 곳을 노리는 장거리 저격', ch2: '부드럽게 떨어뜨리며 전진', ch3: '눈앞에서 벌이는 빠른 교전' };
+  const item = (k, no, nm, sub, em, cls) => `<button class="mode${cls || ''}" data-k="${k}"><span class="no">${no}</span><span><b>${nm}</b><span>${sub}</span></span>${em ? `<em>${em}</em>` : ''}</button>`;
+  function pracSheet() {
+    sheet(`<h2>연습</h2><div class="modes cl">${item('tut', '연습', '30초 손풀기', '조준 · 소프트 · 강타 · 튄 다음 치기', save.tut ? '' : '처음이라면')}${['ch1', 'ch2', 'ch3'].map(k => item(k, CH[k].no, CH[k].name, DESC[k], save.clear[k] ? '통과' : '')).join('')}</div>
+      <p>장을 차례로 통과하면 실전 경기 준비가 끝납니다. 통과할 때마다 공 궤적 색과 꾸미기가 열립니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`);
+    $('aBack').onclick = hide; $('card').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { hide(); const k = b.dataset.k; k === 'tut' ? xBegin('tut') : begin(k); });
+  }
+  function playSheet() {
+    const any = p => Object.keys(save.clear).some(k => k.startsWith(p));
+    sheet(`<h2>경기</h2><div class="modes cl">${item('match', '실전', '11점 단식', '태호 · 은주 · 리나 중 한 명과 1:1', any('m_') ? '승리' : '')}${item('dbl', '복식', '2:2 복식', '파트너와 콜을 주고받으며', any('d_') ? '승리' : '')}</div>
+      <p>11점 단식에서는 상대가 내 습관을 읽고, 멋진 득점은 느리게 다시 보여 줍니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`);
+    $('aBack').onclick = hide; $('card').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { hide(); b.dataset.k === 'match' ? pickRival() : dblSheet(); });
+  }
+  /* 게임 종료: 브라우저는 사용자가 연 탭을 스크립트가 닫지 못하게 막으므로, 닫기를 시도하고 안 되면 안내한다 */
+  function quitAsk() {
+    sheet(`<h2>게임을 끝낼까요?</h2><p>기록은 이 기기에 저장되어 있어 다음에 이어서 할 수 있습니다.</p><div class="acts"><button class="sub" id="aBack">계속하기</button><button class="go" id="aQuit">게임 종료</button></div>`);
+    $('aBack').onclick = hide; $('aQuit').onclick = bye;
+  }
+  function bye() {
+    hide(); G.hold = false; if (G.ph !== 'off' || !$('hud').hidden) toMenu(); G.bye = true; store();
+    if (music) music.pause(); if (AC && AC.state === 'running') AC.suspend();
+    const n3 = ['ch1', 'ch2', 'ch3'].filter(k => save.clear[k]).length, wins = Object.keys(save.clear).filter(k => k.startsWith('m_') || k.startsWith('d_')).length, db = dailyBest(today().d);
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('byeIn').innerHTML = `<h2>오늘도 수고했어요!</h2><div class="big"><div><b>${n3}/3</b>통과한 장</div><div><b>${wins}</b>경기 승리</div><div><b>${db ? db + '점' : '-'}</b>오늘의 도전</div></div><p id="byeMsg">창을 닫고 있습니다…</p><div class="acts"><button class="go" id="aRe">다시 시작</button></div>`;
+    $('bye').hidden = false; $('aRe').onclick = () => { $('bye').hidden = true; G.bye = false; audioOn(); toMenu(); };
+    setTimeout(() => { try { window.close(); } catch (e) { } setTimeout(() => { if (!$('bye').hidden) $('byeMsg').textContent = ios && inApp ? '아이폰 홈 화면 앱은 스스로 닫히지 않습니다. 화면 아래에서 위로 밀어 앱 전환 화면에서 닫으세요.' : '이제 이 창(탭)을 닫으셔도 됩니다. 브라우저 보안상 게임이 탭을 직접 닫지 못하는 경우입니다. 소리는 껐습니다.'; }, 450); }, 700);
   }
   function pickRival() {
     sheet(`<h2>누구와 겨룰까요?</h2>${Object.values(E.RIVALS).map(r => `<button class="mode" data-r="${r.id}" style="grid-template-columns:84px 1fr auto;box-shadow:none;background:#e9effd"><span class="pic" data-f="${r.id}" style="height:84px;border-radius:12px;background-color:#bfe4ff;background-repeat:no-repeat"></span><span><b>${r.title}</b><span>${r.note}. 주 패들은 ${E.paddle(r.main).name}입니다.</span></span>${save.clear['m_' + r.id] ? '<em>승리</em>' : ''}</button>`).join('')}<div class="acts"><button class="sub" id="aBack">메뉴</button></div>`);
@@ -1001,24 +1033,24 @@
   function setSheet() {
     const seg = (id, t, o, v) => `<div class="opt"><b>${t}</b><div class="seg" id="${id}">${o.map(([k, n]) => `<button data-v="${k}" class="${String(k) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>`, oo = [[true, '켜기'], [false, '끄기']], un = unlocked();
     sheet(`<h2>설정</h2>${seg('sLevel', '난이도', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], save.level)}<p class="lv" id="lvInfo">${LVINFO[save.level]}</p>${seg('sHint', '공 종류와 추천 패들 알림', oo, save.hint)}${seg('sCoach', '실점 뒤 한 줄 코칭', oo, save.coach)}${seg('sReplay', '멋진 득점 다시 보기', oo, save.replay)}${seg('sOne', '휴대폰 버튼 조작', [[false, '누르면 바로 치기'], [true, '누른 채 밀어 조준, 떼면 치기']], save.oneHand)}${seg('sMusic', '배경음악', oo, save.music)}${seg('sSfx', '효과음', oo, save.sfx)}${seg('sVoice', '코치 음성', oo, save.voice)}
-      <p>패들 무늬, 코트 색, 공 궤적 색은 메뉴의 「꾸미기」에서 바꿉니다. 그림, 음악, 음성은 AI로 만들었습니다.</p><div class="acts"><button class="sub" id="aTut">손풀기 다시 하기</button><button class="go" id="aBack">닫기</button></div>`);
+      ${canApp ? '<div class="mini"><button id="aApp">휴대폰 앱으로 설치</button></div>' : ''}<p>패들 무늬, 코트 색, 공 궤적 색은 메뉴의 「꾸미기」에서 바꿉니다. 그림, 음악, 음성은 AI로 만들었습니다.</p><div class="acts"><button class="sub" id="aTut">손풀기 다시 하기</button><button class="go" id="aBack">닫기</button></div>`);
     const map = { sLevel: 'level', sHint: 'hint', sCoach: 'coach', sReplay: 'replay', sOne: 'oneHand', sMusic: 'music', sSfx: 'sfx', sVoice: 'voice' };
     for (const id in map) $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; save[map[id]] = v === 'true' ? true : v === 'false' ? false : v; store(); for (const b of $(id).children) b.classList.toggle('on', b === e.target); audioOn(); if (id === 'sMusic' && music) save.music ? music.play().catch(() => { }) : music.pause(); if (id === 'sLevel') $('lvInfo').textContent = LVINFO[save.level]; };
-    $('aBack').onclick = hide; $('aTut').onclick = () => { hide(); xBegin('tut'); };
+    $('aBack').onclick = hide; $('aTut').onclick = () => { hide(); xBegin('tut'); }; if ($('aApp')) $('aApp').onclick = () => appInstall();
   }
-  $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; audioOn(); const m = b.dataset.m, go = () => m === 'match' ? pickRival() : m === 'dbl' ? dblSheet() : m === 'chal' ? chalSheet() : begin(m); if (!save.tut) return firstRun(go); go(); };
-  $('bPad').onclick = () => { audioOn(); padSheet(); }; $('bSkin').onclick = () => { audioOn(); skinSheet(); }; $('bSet').onclick = () => { audioOn(); setSheet(); };
+  $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; audioOn(); const m = b.dataset.m, go = () => m === 'prac' ? pracSheet() : m === 'play' ? playSheet() : chalSheet(); if (!save.tut) return firstRun(go); go(); };
+  $('bPad').onclick = () => { audioOn(); padSheet(); }; $('bSkin').onclick = () => { audioOn(); skinSheet(); }; $('bQuit').onclick = () => { audioOn(); quitAsk(); }; $('bSet').onclick = () => { audioOn(); setSheet(); };
   /* 휴대폰 홈 화면 설치 (깃허브 주소로 열었을 때만) */
-  let ask = null; const inApp = matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches || navigator.standalone;
-  if (window.PWA && !inApp) {
-    $('bApp').hidden = false; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; }); addEventListener('appinstalled', () => { $('bApp').hidden = true; });
-    $('bApp').onclick = async () => {
+  let ask = null, canApp = false; const inApp = matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches || navigator.standalone;
+  if (window.PWA && !inApp) { canApp = true; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; }); addEventListener('appinstalled', () => { canApp = false; }); }
+  {
+    var appInstall = async () => {
       if (ask) { const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => { }); return; }
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), kakao = /kakaotalk|naver|instagram|fban/i.test(navigator.userAgent);
-      sheet(`<h2>휴대폰 앱으로 설치</h2>${kakao ? '<p><b>지금 열린 창에서는 설치할 수 없습니다.</b> 메뉴에서 「다른 브라우저로 열기」를 눌러 크롬이나 사파리로 여세요.</p>' : ''}<div class="keys">${ios ? '' : '<div><b>안드로이드 · 크롬</b>오른쪽 위 점 세 개 메뉴에서 「홈 화면에 추가」나 「앱 설치」를 누릅니다</div>'}<div><b>아이폰 · 사파리</b>공유 버튼을 누르고 「홈 화면에 추가」를 고릅니다</div></div><p>설치하면 주소창 없이 열리고, 한 번 실행한 뒤에는 인터넷 없이도 할 수 있습니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`); $('aBack').onclick = hide;
+      sheet(`<h2>휴대폰 앱으로 설치</h2>${kakao ? '<p><b>지금 열린 창에서는 설치할 수 없습니다.</b> 메뉴에서 「다른 브라우저로 열기」를 눌러 크롬이나 사파리로 여세요.</p>' : ''}<div class="keys">${ios ? '' : '<div><b>안드로이드 · 크롬</b>오른쪽 위 점 세 개 메뉴에서 「홈 화면에 추가」나 「앱 설치」를 누릅니다</div>'}<div><b>아이폰 · 사파리</b>공유 버튼을 누르고 「홈 화면에 추가」를 고릅니다</div></div><p>설치하면 주소창 없이 열리고, 한 번 실행한 뒤에는 인터넷 없이도 할 수 있습니다.</p><div class="acts"><button class="go" id="aBack">설정으로</button></div>`); $('aBack').onclick = setSheet;
     };
   }
-  function pause() { if (G.ph === 'off' || !$('sheet').hidden) return; G.hold = true; sheet(`<h2>잠시 멈춤</h2><p>${CH[G.mode] ? CH[G.mode].name : ''} 진행 중입니다.</p><div class="acts"><button class="sub" id="aBack">메뉴로 나가기</button><button class="go" id="aGo">계속하기</button></div>`); $('aBack').onclick = () => { G.hold = false; toMenu(); }; $('aGo').onclick = () => { hide(); G.hold = false; }; }
+  function pause() { if (G.ph === 'off' || !$('sheet').hidden) return; G.hold = true; sheet(`<h2>잠시 멈춤</h2><p>${CH[G.mode] ? CH[G.mode].name : ''} 진행 중입니다.</p><div class="acts"><button class="sub" id="aBack">메뉴로</button><button class="sub" id="aQuit">게임 종료</button><button class="go" id="aGo">계속하기</button></div>`); $('aBack').onclick = () => { G.hold = false; toMenu(); }; $('aQuit').onclick = () => { G.hold = false; bye(); }; $('aGo').onclick = () => { hide(); G.hold = false; }; }
   $('quit').onclick = pause; $('zone').onclick = zone;
 
   /* ---------- 조작 ---------- */
@@ -1047,12 +1079,12 @@
     if (e.repeat || $('hud').hidden) return; if (!$('sheet').hidden) { if (e.key === 'Enter' && $('aGo')) { e.preventDefault(); $('aGo').click(); } return; }
     const k = e.key.toLowerCase(); if (k >= '1' && k <= '4') swap(E.PADDLES[+k - 1].id); else if (k === 'd' || k === 'ㅇ' || e.code === 'Space') { e.preventDefault(); press('hard'); } else if (k === 'a' || k === 'ㅁ') press('soft'); else if (k === 'w' || k === 'ㅈ') press('lob'); else if (k === 'q' || k === 'ㅂ') call('me'); else if (k === 'e' || k === 'ㄷ') call('pt'); else if (k === 'shift') zone(); else if (k === 'escape') pause();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (music) music.pause(); } else if (music && save.music && AC) music.play().catch(() => { }); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (music) music.pause(); } else if (music && save.music && AC && !G.bye) music.play().catch(() => { }); });
 
   /* ---------- 시작 ---------- */
   let last = 0; G.real = 0;
   function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (!G.manual) { if (!G.hold && $('menu').hidden && ($('sheet').hidden || G.ph === 'off')) step(dt); } requestAnimationFrame(loop); }
-  G.dbgP = () => { const p = aimPoint(); return [+p.x.toFixed(2), +p.z.toFixed(2)]; }; G.mk = () => ({ s: mSoft.position, v: mSoft.visible, t: tgtO.position, tv: tgtO.visible }); G.xBegin = xBegin; G.chalSheet = chalSheet; G.shareSheet = shareSheet; G.cardCanvas = cardCanvas; G.step = step; G.press = press; G.swap = swap; G.begin = begin; G.rv = rv; G.cam = cam; G.hide = hide; G.proj = proj; G.call = call; G.startDbl = startDbl; G.dblSheet = dblSheet; G.save = save;
+  G.dbgP = () => { const p = aimPoint(); return [+p.x.toFixed(2), +p.z.toFixed(2)]; }; G.mk = () => ({ s: mSoft.position, v: mSoft.visible, t: tgtO.position, tv: tgtO.visible }); G.bye = false; G.byeFn = bye; G.pracSheet = pracSheet; G.playSheet = playSheet; G.xBegin = xBegin; G.chalSheet = chalSheet; G.shareSheet = shareSheet; G.cardCanvas = cardCanvas; G.step = step; G.press = press; G.swap = swap; G.begin = begin; G.rv = rv; G.cam = cam; G.hide = hide; G.proj = proj; G.call = call; G.startDbl = startDbl; G.dblSheet = dblSheet; G.save = save;
   (async () => {
     const jobs = [...pics.map(n => () => loadImg(n)), ...sfx.map(n => () => loadBuf(n, n + '.mp3')), ...voices.map(n => () => loadBuf('v_' + n, 'v_' + n + '.mp3'))]; let n = 0;
     const bar = $('bar').firstElementChild;

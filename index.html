@@ -45,7 +45,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #menu h1{font-size:clamp(48px,7.4vw,92px);color:#fff;-webkit-text-stroke:10px var(--blue);paint-order:stroke fill;letter-spacing:-.02em}
 #menu h1 small{display:block;font-size:.34em;-webkit-text-stroke:7px var(--blue);color:var(--sun);letter-spacing:0;margin-top:.2em}
 #by{margin:-4px 0 2px;justify-self:start;align-self:flex-start;font:400 19px/1 "Jua",sans-serif;color:#fff;background:#143a9e;border-radius:99px;padding:8px 16px}
-#bApp{background:var(--sun);color:var(--ink)}
+#bQuit{background:#0e2a73}
+#menu .modes{grid-template-columns:1fr}
+.mode.big{min-height:78px;padding-block:10px;gap:14px}.mode.big .no{width:56px;height:56px;border-radius:16px}.mode.big b{font-size:27px}.mode.big>span>span{font-size:14.5px}
+.mode.p .no{background:var(--blue)}
+@media (min-aspect-ratio:1/1){#menu .modes{grid-template-columns:repeat(3,1fr)}#menu .mode.big{grid-template-columns:1fr;justify-items:center;text-align:center;padding:14px 8px 12px;gap:8px}#menu .mode.big em{position:absolute;right:6px;top:-9px}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#menu .mode.big{padding:8px 6px;gap:4px;min-height:0}#menu .mode.big .no{width:44px;height:40px}#menu .mode.big b{font-size:21px}#menu .mode.big>span>span{font-size:12px;white-space:normal}}
+@media (max-aspect-ratio:1/1) and (max-height:720px){.mode.big{min-height:64px;padding-block:6px}.mode.big .no{width:48px;height:48px}.mode.big b{font-size:24px}}
+#bye{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#1d4ed0}#bye[hidden]{display:none}#bye h2{font-size:32px}
 .modes{display:grid;gap:9px}
 .mode{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;text-align:left;padding:8px 14px 8px 8px;background:var(--paper);border-radius:16px;box-shadow:0 5px 0 #143a9e;min-height:60px}
 .mode:active{transform:translateY(4px);box-shadow:0 1px 0 #143a9e}
@@ -73,7 +80,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <h1>퍼스트샷<small>1인칭 피클볼</small></h1>
   <p id="by">기획·제작 박상민</p>
   <div class="modes" id="modes"></div>
-  <div class="row"><button id="bPad">패들 4종</button><button id="bSkin">꾸미기</button><button id="bSet">설정</button><button id="bApp" hidden>앱으로 설치</button></div>
+  <div class="row"><button id="bPad">패들</button><button id="bSkin">꾸미기</button><button id="bSet">설정</button><button id="bQuit">종료</button></div>
  </div>
 </main>
 
@@ -177,6 +184,7 @@ body.touch #btns{display:flex}body.touch .pad kbd,body.touch #calls kbd{display:
 @media (max-width:480px){.card .acts .go,.card .acts .sub{font-size:17px;padding:0 8px;white-space:nowrap}.big b{font-size:32px}.who{grid-template-columns:96px 1fr}.who .pic{height:116px}.pt{font-size:13.5px}}
 </style>
 <div id="sheet" class="sheet" hidden><div class="card" id="card"></div></div>
+<div id="bye" hidden><div class="card" id="byeIn"></div></div>
 
 <script>window.PWA=true;if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));navigator.serviceWorker.addEventListener('controllerchange',()=>{const m=document.getElementById('menu');if(had&&m&&!m.hidden)location.reload();});}</script>
 <script src="lib/three.min.js"></script>
