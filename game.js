@@ -174,7 +174,7 @@
     ch3: { name: '키친 전투', no: '3장', rival: 'rina', bg: 'bg3', song: 'm4', goal: '5점을 먼저 따면 통과합니다. 낮게 주고받다가 뜬 공을 강타로 끝내세요.', tip: '먼 공은 M105, 난타는 J2CR, 몸쪽 공은 코랄프로가 강합니다.' },
     dbl: { name: '2:2 복식', no: '복식', bg: 'bg3', song: 'm4' },
     tut: { name: '손풀기', no: '연습' }, c_dink: { name: '딩크 표적', no: '도전' }, c_rally: { name: '끝없는 랠리', no: '도전' }, c_wing: { name: '치킨윙 사격', no: '도전' },
-    match: { name: '실전 경기', no: '실전', song: 'm4', goal: '11점을 먼저 따고 2점 차 이상이면 이깁니다.', tip: '랠리 중 교체는 두 번까지입니다. 상대의 준비 동작을 보고 미리 바꾸세요.' }
+    match: { name: '실전 경기', no: '실전', song: 'm4', goal: '서브권이 있을 때만 점수를 얻는 사이드아웃 방식입니다. 11점을 먼저 따고 2점 차 이상이면 이깁니다.', tip: '랠리 중 교체는 두 번까지입니다. 상대의 준비 동작을 보고 미리 바꾸세요.' }
   };
   const RBG = { taeho: ['bg1', 'm2'], eunju: ['bg2', 'm3'], rina: ['bg3', 'm4'], manseok: ['bg2', 'm3'], jia: ['bg1', 'm2'], doyun: ['bg3', 'm4'] };
 
@@ -289,15 +289,18 @@
     if (X[G.mode]) return xSettle();
     const o = G.over, st = G.st, me = o.winner === 'me'; G.ph = 'dead'; G.until = G.now + 1.75; G.slow = 0; sit(''); hudPads();
     let good = me, text = E.WHY[o.why] || '';
+    /* 실전 단식은 사이드아웃: 서브한 쪽이 이겨야 점수, 받는 쪽이 이기면 서브권만 넘어온다 */
+    const so = G.mode === 'match' && o.winner !== 'none' && o.winner !== G.server;
     if (o.why === 'landed') {
       const d = -G.ball.land.z; good = d >= 5.0; text = good ? '깊게 들어갔습니다' : '조금 더 깊게 보내세요'; flash(good ? '깊어요!' : '짧아요', text, 1.6); if (good) say('deep');
-    } else flash(me ? (o.why === 'reached' ? '키친 도착!' : G.mode === 'ch2' ? '성공!' : '득점!') : '실점', text, 1.6);
+    } else flash(so ? (me ? '내 서브!' : '서브권 넘김') : me ? (o.why === 'reached' ? '키친 도착!' : G.mode === 'ch2' ? '성공!' : '득점!') : '실점', so ? `${text ? text + ' · ' : ''}사이드아웃, 점수는 그대로` : text, 1.6);
     if (o.why !== 'landed') { const v = { net: 'net', long: 'long', wide: 'long', short: 'net', missed: 'missed', letout: 'letout', twobounce: 'bounce', kitchen: 'kitchen', hip: 'hip', reached: 'reached' }[o.why]; if (v) say(v); else if (me && G.ball && G.ball.q > .93) say('perfect'); }
     play(good ? 'cheer' : 'aww', good ? .55 : .4); pose(o.winner === 'op' ? 'win' : o.winner === 'me' ? 'sad' : 'ready');
     { const hn = habitNote(); if (hn) G.readNote = hn; }
     if (save.coach) { const c = o.why === 'landed' && !good ? '십자선을 위로 올려 원을 노란 구역까지 깊게 두세요.' : o.winner === 'op' ? coachLine(o) : ''; if (c) { coach(c); G.until += .8; } }
     if (G.mode === 'ch1') { G.pips.push(good); }
     else if (G.mode === 'ch2') { G.pips.push(me); }
+    else if (G.mode === 'match') { if (so) G.server = o.winner; else if (me) G.me++; else G.op++; }
     else { if (me) G.me++; else G.op++; G.server = me ? 'me' : 'op'; }
     hudScore();
   }
@@ -308,7 +311,7 @@
     if (G.mode === 'ch1' && G.pips.length >= 10) return finish(y >= 6);
     if (G.mode === 'ch2') { if (y >= 3) return finish(true); if (n >= 5) return finish(false); }
     if (G.mode === 'ch3') { if (G.me >= 5) return finish(true); if (G.op >= 5) return finish(false); }
-    if (G.mode === 'match') { const hi = Math.max(G.me, G.op), to = G.to || 11; if (hi >= to && Math.abs(G.me - G.op) >= 2) return finish(G.me > G.op); if (hi >= to - 1 && G.me !== G.op && G.mp !== hi + '' + G.me) { G.mp = hi + '' + G.me; say('mp', true); } }
+    if (G.mode === 'match') { const hi = Math.max(G.me, G.op), to = G.to || 11; if (hi >= to && Math.abs(G.me - G.op) >= 2) return finish(G.me > G.op); const ss = G.server === 'me' ? G.me : G.op, os = G.server === 'me' ? G.op : G.me, k = G.server + ss + ':' + os; if (ss + 1 >= to && ss + 1 - os >= 2 && G.mp !== k) { G.mp = k; say('mp', true); } }
     nextRally();
   }
   function finish(win) {
@@ -362,7 +365,7 @@
       return;
     }
     const r = E.RIVALS[G.rival], op = G.st ? E.paddle(G.st.opPad) : E.paddle(r.main), pts = G.mode === 'match' || G.mode === 'ch3', y = G.pips.filter(Boolean).length;
-    $('score').innerHTML = pts ? `<span>나${G.mode === 'match' && G.server === 'me' ? ' · 서브' : ''}</span><b>${G.me}</b><b>${G.op}</b><span>${r.name}<i id="opi" title="${op.name}" style="background:${op.color}"></i></span>`
+    $('score').innerHTML = pts ? `<span>나${G.mode === 'match' && G.server === 'me' ? ' · 서브' : ''}</span><b>${G.me}</b><b>${G.op}</b><span>${r.name}${G.mode === 'match' && G.server === 'op' ? ' · 서브' : ''}<i id="opi" title="${op.name}" style="background:${op.color}"></i></span>`
       : `<span>${CH[G.mode].no} ${CH[G.mode].name}</span><b>${G.mode === 'ch1' ? y + '/6' : y + '/3'}</b><span>${r.name}<i id="opi" title="${op.name}" style="background:${op.color}"></i></span>`;
     const total = G.mode === 'ch1' ? 10 : 0;
     $('pips').innerHTML = G.mode === 'ch1' ? Array.from({ length: total }, (_, i) => `<i class="${G.pips[i] === undefined ? '' : G.pips[i] ? 'y' : 'n'}"></i>`).join('')
@@ -1007,8 +1010,8 @@
   function playSheet() {
     const any = p => Object.keys(save.clear).some(k => k.startsWith(p));
     const S = TOUR(), nw = E.TOURS.filter(T => S.won[T.id]).length, cur = E.TOURS.find(T => S.run[T.id]);
-    sheet(`<h2>경기</h2><div class="modes cl">${item('match', '실전', '11점 단식', `${rivals().map(nm).join(' · ')} 중 한 명과 1:1`, any('m_') ? '승리' : '')}${item('dbl', '복식', '2:2 복식', '파트너와 콜을 주고받으며', any('d_') ? '승리' : '')}${item('tour', '투어', '투어', '클럽대회 → 시·군대회 → 전국대회', cur ? `${cur.name} ${ROUND[S.run[cur.id].r]}` : nw ? `우승 ${nw}/3` : '')}</div>
-      <p>11점 단식에서는 상대가 내 습관을 읽고, 멋진 득점은 느리게 다시 보여 줍니다. 투어에서는 대회마다 새 상대가 결승에서 기다립니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`);
+    sheet(`<h2>경기</h2><div class="modes cl">${item('match', '실전', '11점 단식', `${rivals().map(nm).join(' · ')} 중 한 명과 1:1`, any('m_') ? '승리' : '')}${item('dbl', '복식', '2:2 복식', '파트너와 콜을 주고받으며', any('d_') ? '승리' : '')}${item('tour', '투어', '투어', '클럽대회 → 시·군대회 → 전국대회', S.notice ? '기권 처리됨' : cur ? `${cur.name} ${ROUND[S.run[cur.id].r]}` : nw ? `우승 ${nw}/3` : '')}</div>
+      <p>단식과 복식 모두 서브권이 있을 때만 점수를 얻는 사이드아웃 방식입니다. 11점 단식에서는 상대가 내 습관을 읽고, 멋진 득점은 느리게 다시 보여 줍니다. 투어에서는 대회마다 새 상대가 결승에서 기다립니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`);
     $('aBack').onclick = hide; $('card').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { hide(); const k = b.dataset.k; k === 'match' ? pickRival() : k === 'dbl' ? dblSheet() : tourSheet(); });
   }
   /* 게임 종료: 브라우저는 사용자가 연 탭을 스크립트가 닫지 못하게 막으므로, 닫기를 시도하고 안 되면 안내한다 */
@@ -1069,11 +1072,11 @@
   function tourSheet() {
     const S = TOUR(), tt = titleList();
     sheet(`<h2>투어</h2><div class="shelf">${E.TOURS.map(T => `<div>${trophyImg(S.won[T.id] ? T.trophy : '', 64)}<span>${T.name}</span></div>`).join('')}</div>
-      <p class="ttl">내 칭호 <b>${S.title || (tt.length ? '꾸미기에서 고르세요' : '아직 없음')}</b></p>
+      ${S.notice ? `<p class="warn">${S.notice}</p>` : ''}<p class="ttl">내 칭호 <b>${S.title || (tt.length ? '꾸미기에서 고르세요' : '아직 없음')}</b></p>
       <div class="modes cl">${E.TOURS.map((T, i) => { const open = tourOpen(i), run = S.run[T.id], won = S.won[T.id]; return item(T.id, trophyImg(open ? T.trophy : '', 36), T.name, open ? `${T.place} · ${T.to}점 경기 · ${won ? `우승 ${won}번` : '8강 → 4강 복식 → 결승'}` : `${E.TOURS[i - 1].name}에서 우승하면 열립니다`, run ? `${ROUND[run.r]} 진행 중` : won ? '우승' : open ? '' : '잠김', open ? ' tour' : ' tour lock'); }).join('')}</div>
-      <p>대회마다 8강 단식, 4강 복식, 결승 단식을 치릅니다. 지면 그 대회를 8강부터 다시 하고, 경기가 끝날 때마다 저장되어 언제든 이어서 할 수 있습니다.</p>
+      <p>대회마다 8강 단식, 4강 복식, 결승 단식을 치릅니다. 지면 그 대회를 8강부터 다시 합니다. 경기가 끝날 때마다 저장되어 다음 경기부터 이어서 할 수 있지만, 경기 도중에 나가면 기권패입니다.</p>
       <div class="acts"><button class="sub" id="aBack">경기 목록</button><button class="go" id="aClose">닫기</button></div>`);
-    $('aBack').onclick = playSheet; $('aClose').onclick = hide;
+    if (S.notice) { delete S.notice; store(); } $('aBack').onclick = playSheet; $('aClose').onclick = hide;
     $('card').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const i = E.TOURS.findIndex(T => T.id === b.dataset.k); if (!tourOpen(i)) { play('aww', .3); return; } audioOn(); bracketSheet(E.TOURS[i]); });
   }
   function bracketSheet(T, head) {
@@ -1081,7 +1084,7 @@
     if (!run) { run = S.run[T.id] = { r: 0, fails: 0, seed: (Math.random() * 1e9) >>> 0, res: [] }; store(); }
     if (!head && run.r === 0) say('t_' + T.id, true);
     const nx = run.r, op = nx === 1 ? T.sf.op.map(nmx).join('·') : nx === 2 ? nmx(T.fin) : nmx(T.qf);
-    sheet(`${head || `<h2>${T.name}</h2><p>${T.place} · ${T.to}점을 먼저 따고 2점 차 이상이면 이깁니다.${run.fails ? ` 재도전 ${run.fails}번째입니다.` : ''}</p>`}${draw8(T, run)}
+    sheet(`${head || `<h2>${T.name}</h2><p>${T.place} · 사이드아웃 ${T.to}점 경기, 2점 차 이상이면 이깁니다.${run.fails ? ` 재도전 ${run.fails}번째입니다.` : ''}</p>`}${draw8(T, run)}
       <p>다음 경기: <b>${ROUND[nx]} ${RKIND[nx]}</b> · ${nx === 1 ? `${nmx(T.sf.pt)}${E.josa(nmx(T.sf.pt), '과', '와')} 한 팀으로 ${op} 팀과 복식` : nx === 2 ? `${op}${E.josa(op, '과', '와')} 결승` : `${op}${E.josa(op, '과', '와')} 1:1`}</p>
       <div class="acts"><button class="sub" id="aBack">투어 화면</button><button class="go" id="aGo">${ROUND[nx]} 시작</button></div>`);
     $('aBack').onclick = tourSheet; $('aGo').onclick = () => tourGo(T);
@@ -1093,20 +1096,33 @@
   function tourIntro() {
     const T = tourOf(G.tour.t), r = G.tour.r, dbl = r === 1, id = dbl ? T.sf.pt : G.rival, R = E.RIVALS[id], t = document.body.classList.contains('touch'), fresh = r === 2 && !TOUR().won[T.id];
     sheet(`<div class="who"><div class="pic" id="face"></div><div><h2>${T.name} · ${ROUND[r]}</h2><p><b>${dbl ? `파트너 ${R.name}` : R.title}</b><br>“${dbl ? '같이 올라가요. 가운데 공은 콜로 정해요!' : R.line}”</p><p>${dbl ? `상대는 ${T.sf.op.map(nmx).join('와 ')}입니다.` : R.note + '.'}</p></div></div>
-      <p>${dbl ? `4강은 복식입니다. 8강에서 겨룬 ${R.name}${E.josa(R.name, '이', '가')} 파트너로 합류했습니다. 서브권이 있을 때만 점수를 얻고, ` : ''}${T.to}점을 먼저 따고 2점 차 이상이면 이깁니다.${fresh ? ` 처음 만나는 상대입니다.` : ''}${id === 'jia' ? ` 지아의 로브가 머리 위로 넘어오면 뒤로 물러나 튄 다음 ${t ? '소프트' : '오른쪽 클릭 소프트'}로 받으세요.` : id === 'doyun' ? ' 도윤은 습관을 빨리 읽습니다. 강타와 소프트, 좌우를 섞어 치세요.' : id === 'manseok' ? ' 만석의 딩크는 낮게 깔려 타이밍이 빠듯합니다. 빠른 강타로 흔들어 보세요.' : ''}</p>
+      <p>${dbl ? `4강은 복식입니다. 8강에서 겨룬 ${R.name}${E.josa(R.name, '이', '가')} 파트너로 합류했습니다. ` : ''}서브권이 있을 때만 점수를 얻는 사이드아웃 방식으로, ${T.to}점을 먼저 따고 2점 차 이상이면 이깁니다.${fresh ? ` 처음 만나는 상대입니다.` : ''}${id === 'jia' ? ` 지아의 로브가 머리 위로 넘어오면 뒤로 물러나 튄 다음 ${t ? '소프트' : '오른쪽 클릭 소프트'}로 받으세요.` : id === 'doyun' ? ' 도윤은 습관을 빨리 읽습니다. 강타와 소프트, 좌우를 섞어 치세요.' : id === 'manseok' ? ' 만석의 딩크는 낮게 깔려 타이밍이 빠듯합니다. 빠른 강타로 흔들어 보세요.' : ''}</p>
       ${dbl ? `<div class="keys"><div><b>${t ? '마이 볼 · 유어 볼 버튼' : 'Q 마이 볼 · E 유어 볼'}</b>가운데 공을 콜로 정합니다</div></div>` : ''}
       <div class="acts"><button class="sub" id="aBack">대진표</button><button class="go" id="aGo">시작</button></div>`);
     facePic($('face'), id, dbl ? 6 : 0); say(RVOICE[r], true);
     if (!dbl && SND['v_' + id + '_hi']) setTimeout(() => { if (!$('sheet').hidden && $('face')) say(id + '_hi', true); }, 1500);
     $('aBack').onclick = () => { toMenu(); bracketSheet(T); };
-    $('aGo').onclick = () => { hide(); audioOn(); if (dbl) return startDbl(); play('whistle', .5); G.ph = 'wait'; G.until = G.now + .7; };
+    $('aGo').onclick = () => { const run = TOUR().run[T.id]; if (run) { run.live = 1; store(); } hide(); audioOn(); if (dbl) return startDbl(); play('whistle', .5); G.ph = 'wait'; G.until = G.now + .7; };
+  }
+  /* 기권: 진 것과 같이 처리해 그 대회를 8강부터 다시 한다 */
+  function lose(run) { delete run.live; run.r = 0; run.res = []; run.fails++; run.seed = (Math.random() * 1e9) >>> 0; }
+  function forfeit(then) {
+    const S = TOUR(), T = tourOf(G.tour.t), run = S.run[T.id], r = G.tour.r; if (run && run.live) { lose(run); store(); }
+    G.tour = null; hide(); G.hold = false; toMenu();
+    if (then === 'bye') return bye();
+    bracketSheet(T, `<h2>기권패</h2><p>${T.name} ${ROUND[r]}에서 기권해 8강부터 다시 합니다. 재도전 ${run ? run.fails : 1}번째입니다.</p>`);
+  }
+  /* 창을 닫거나 앱이 꺼져 경기가 끝나지 않은 채 남은 기록은 다음 실행 때 기권패로 처리한다 */
+  function staleForfeit() {
+    const S = TOUR(); for (const T of E.TOURS) { const run = S.run[T.id]; if (run && run.live) { S.notice = `지난번 ${T.name} ${ROUND[run.r]} 경기를 끝내지 못해 기권패로 처리했습니다. 8강부터 다시 합니다.`; lose(run); store(); } }
   }
   function tourAfter(win) {
     const S = TOUR(), T = tourOf(G.tour.t), run = S.run[T.id] || { r: G.tour.r, fails: 0, seed: 1, res: [] }, r = G.tour.r, dbl = G.mode === 'dbl';
     const res = dbl ? `${G.m.us}:${G.m.them}` : `${G.me}:${G.op}`, s = G.stat, pf = Math.round(100 * s.perfect / Math.max(1, s.hit)), champ = win && r === 2;
     let gift = '';
+    delete run.live;
     if (win) { run.res[r] = res; run.r = r + 1; }
-    else { run.r = 0; run.res = []; run.fails++; run.seed = (Math.random() * 1e9) >>> 0; }
+    else lose(run);
     if (champ) {
       delete S.run[T.id]; S.won[T.id] = (S.won[T.id] || 0) + 1; const first = S.won[T.id] === 1;
       if (!run.fails) S.clean[T.id] = 1; if (first && !S.title) S.title = T.title;
@@ -1146,7 +1162,8 @@
     const n = s => E.SIT[s], pc = v => Math.round(v * 240);
     sheet(`<h2>패들 4종</h2><p>강점과 약점이 두 개씩이고, 어느 한 자루도 전체 승률에서 앞서지 않도록 맞췄습니다. 숫자는 타이밍 여유가 늘거나 주는 비율입니다.</p>
       <table class="pt"><tr><th>패들</th><th>강점</th><th>약점</th></tr>${E.PADDLES.map(p => `<tr><td><span style="display:flex;gap:8px;align-items:center">${padIcon(p).replace('<svg', '<svg width="24" height="34" style="flex:none"')}<b>${p.name}</b></span>${p.line}</td><td class="g">${p.best.map(s => `${n(s)} +${pc(E.TUNE[s].b)}%`).join('<br>')}</td><td class="r">${p.weak.map(s => `${n(s)} −${pc(E.TUNE[s].w)}%`).join('<br>')}</td></tr>`).join('')}</table>
-      <p>딩크, 뜬 공 마무리, 로브는 네 자루가 같고, 어니는 먼 공 커트 수치를 따릅니다. 복식은 상황 비율이 달라 숫자를 따로 맞췄습니다. 랠리 중에는 두 번까지 바꿀 수 있고, 상대가 치기 전에 바꾸면 불이익이 없습니다. 게임용으로 정한 성능이며 제조사와 관련이 없습니다.</p>
+      <p>딩크, 뜬 공 마무리, 로브는 네 자루가 같고, 어니는 먼 공 커트 수치를 따릅니다. 복식은 상황 비율이 달라 숫자를 따로 맞췄습니다. 랠리 중에는 두 번까지 바꿀 수 있고, 상대가 치기 전에 바꾸면 불이익이 없습니다.</p>
+      <p class="warn">※ 패들 이름은 실제 제품에서 따왔지만, 표의 강점·약점은 게임용 수치이며 실제 제품 성능과 무관합니다.</p>
       <div class="acts"><button class="go" id="aBack">닫기</button></div>`);
     $('aBack').onclick = hide;
   }
@@ -1175,7 +1192,11 @@
       sheet(`<h2>휴대폰 앱으로 설치</h2>${kakao ? '<p><b>지금 열린 창에서는 설치할 수 없습니다.</b> 메뉴에서 「다른 브라우저로 열기」를 눌러 크롬이나 사파리로 여세요.</p>' : ''}<div class="keys">${ios ? '' : '<div><b>안드로이드 · 크롬</b>오른쪽 위 점 세 개 메뉴에서 「홈 화면에 추가」나 「앱 설치」를 누릅니다</div>'}<div><b>아이폰 · 사파리</b>공유 버튼을 누르고 「홈 화면에 추가」를 고릅니다</div></div><p>설치하면 주소창 없이 열리고, 한 번 실행한 뒤에는 인터넷 없이도 할 수 있습니다.</p><div class="acts"><button class="go" id="aBack">설정으로</button></div>`); $('aBack').onclick = setSheet;
     };
   }
-  function pause() { if (G.ph === 'off' || !$('sheet').hidden) return; G.hold = true; sheet(`<h2>잠시 멈춤</h2><p>${G.tour ? `${tourOf(G.tour.t).name} ${ROUND[G.tour.r]}` : CH[G.mode] ? CH[G.mode].name : ''} 진행 중입니다.${G.tour ? ' 메뉴로 나가도 이 경기부터 다시 할 수 있습니다.' : ''}</p><div class="acts"><button class="sub" id="aBack">메뉴로</button><button class="sub" id="aQuit">게임 종료</button><button class="go" id="aGo">계속하기</button></div>`); $('aBack').onclick = () => { G.hold = false; toMenu(); }; $('aQuit').onclick = () => { G.hold = false; bye(); }; $('aGo').onclick = () => { hide(); G.hold = false; }; }
+  function pause() {
+    if (G.ph === 'off' || !$('sheet').hidden) return; G.hold = true; const tr = G.tour && (TOUR().run[G.tour.t] || {}).live;
+    sheet(`<h2>잠시 멈춤</h2><p>${G.tour ? `${tourOf(G.tour.t).name} ${ROUND[G.tour.r]}` : CH[G.mode] ? CH[G.mode].name : ''} 진행 중입니다.</p>${tr ? '<p class="warn">지금 나가면 기권패로 처리되어 이 대회를 8강부터 다시 합니다.</p>' : ''}<div class="acts"><button class="sub" id="aBack">${tr ? '기권하고 메뉴로' : '메뉴로'}</button><button class="sub" id="aQuit">${tr ? '기권하고 종료' : '게임 종료'}</button><button class="go" id="aGo">계속하기</button></div>`);
+    $('aBack').onclick = () => { G.hold = false; tr ? forfeit() : toMenu(); }; $('aQuit').onclick = () => { G.hold = false; tr ? forfeit('bye') : bye(); }; $('aGo').onclick = () => { hide(); G.hold = false; };
+  }
   $('quit').onclick = pause; $('zone').onclick = zone;
 
   /* ---------- 조작 ---------- */
@@ -1215,6 +1236,6 @@
     const bar = $('bar').firstElementChild;
     await Promise.all(jobs.map(j => j().catch(e => { if (/webp|_m\.png/.test(e.message)) throw e; }).then(() => { n++; bar.style.width = 100 * n / jobs.length + '%'; })));
     size(); buildWorld(); buildBall(); buildOpp(); buildHands(); theme('bg1'); setRival('taeho'); pose('ready'); camSnap(0);
-    $('menu').style.backgroundImage = `url("${url('title.webp')}")`; $('load').hidden = true; if (!save.seen) { save.seen = [...owned()]; store(); } toMenu(); requestAnimationFrame(loop); G.ready = true;
+    $('menu').style.backgroundImage = `url("${url('title.webp')}")`; $('load').hidden = true; if (!save.seen) { save.seen = [...owned()]; store(); } staleForfeit(); toMenu(); requestAnimationFrame(loop); G.ready = true;
   })().catch(e => { $('loadt').textContent = '그림을 불러오지 못했습니다. 새로 고침해 주세요. (' + e.message + ')'; });
 })();

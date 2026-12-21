@@ -62,11 +62,11 @@
   E.CLUB = ['taeho', 'eunju', 'rina'];
   E.josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
 
-  /* 투어: 8강(단식) → 4강(복식, 8강에서 이긴 상대가 파트너) → 결승(단식, 새 상대). adj는 상대 수준 보정 */
+  /* 투어: 8강(단식) → 4강(복식, 8강에서 이긴 상대가 파트너) → 결승(단식, 새 상대). adj는 상대 수준 보정 (단식 사이드아웃 기준으로 맞춤) */
   E.TOURS = [
-    { id: 'club', name: '클럽대회', place: '실내 체육관', bg: 'bg2', song: 'm3', to: 7, adj: 0, dAdj: -.04, qf: 'taeho', sf: { pt: 'taeho', op: ['eunju', 'rina'] }, fin: 'manseok', finAdj: 0, trophy: '동', title: '클럽 챔피언', pat: 'check', court: 'wood' },
-    { id: 'city', name: '시·군대회', place: '공원 야외 코트', bg: 'bg1', song: 'm2', to: 11, adj: .05, dAdj: .03, qf: 'eunju', sf: { pt: 'eunju', op: ['taeho', 'manseok'] }, fin: 'jia', finAdj: 0, trophy: '은', title: '시·군 챔피언', pat: 'wave', court: 'plaza' },
-    { id: 'nat', name: '전국대회', place: '야간 경기장', bg: 'bg3', song: 'm4', to: 11, adj: .06, dAdj: .04, qf: 'rina', sf: { pt: 'rina', op: ['manseok', 'jia'] }, fin: 'doyun', finAdj: .07, trophy: '금', title: '전국 챔피언', pat: 'crown', court: 'gold', trail: 'fire' }
+    { id: 'club', name: '클럽대회', place: '실내 체육관', bg: 'bg2', song: 'm3', to: 7, adj: .04, dAdj: -.04, qf: 'taeho', sf: { pt: 'taeho', op: ['eunju', 'rina'] }, fin: 'manseok', finAdj: .01, trophy: '동', title: '클럽 챔피언', pat: 'check', court: 'wood' },
+    { id: 'city', name: '시·군대회', place: '공원 야외 코트', bg: 'bg1', song: 'm2', to: 11, adj: .07, dAdj: .03, qf: 'eunju', sf: { pt: 'eunju', op: ['taeho', 'manseok'] }, fin: 'jia', finAdj: 0, trophy: '은', title: '시·군 챔피언', pat: 'wave', court: 'plaza' },
+    { id: 'nat', name: '전국대회', place: '야간 경기장', bg: 'bg3', song: 'm4', to: 11, adj: .08, dAdj: .04, qf: 'rina', sf: { pt: 'rina', op: ['manseok', 'jia'] }, fin: 'doyun', finAdj: .05, trophy: '금', title: '전국 챔피언', pat: 'crown', court: 'gold', trail: 'fire' }
   ];
 
   /* ---------- 공 궤적 ---------- */
@@ -367,7 +367,8 @@
   };
   E.autoMatch = function (rival, level, bot, to, adj) {
     let a = 0, b = 0, sv = rnd() < .5 ? 'me' : 'op'; to = to || 11;
-    while (!((a >= to || b >= to) && Math.abs(a - b) >= 2)) { const w = E.autoRally(sv, rival, level, bot, (sv === 'me' ? a : b) % 2 === 0, adj); if (w) { a++; sv = 'me'; } else { b++; sv = 'op'; } }
+    /* 사이드아웃: 서브한 쪽이 이겨야 점수, 받는 쪽이 이기면 서브권만 넘어간다 */
+    let n = 0; while (!((a >= to || b >= to) && Math.abs(a - b) >= 2) && n++ < 2000) { const w = E.autoRally(sv, rival, level, bot, (sv === 'me' ? a : b) % 2 === 0, adj); if (w) { if (sv === 'me') a++; else sv = 'me'; } else { if (sv === 'op') b++; else sv = 'op'; } }
     return a > b;
   };
 
