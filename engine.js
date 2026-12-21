@@ -12,7 +12,7 @@
   /* 상황 이름 */
   E.SIT = {
     serve: '서브', return: '리턴', drop: '드롭', drive: '드라이브', reset: '리셋',
-    reach: '먼 공 커트', hands: '빠른 발리전', body: '몸쪽 공 막기', dink: '딩크', putaway: '마무리', lob: '로브', erne: '어니'
+    reach: '먼 공 커트', hands: '빠른 발리전', body: '몸쪽 공 막기', dink: '딩크', putaway: '마무리', lob: '로브', erne: '어니', lobsoft: '로브 받기', lobhard: '로브 받아치기'
   };
 
   /* 패들 4종: 강점 2개, 약점 2개. 딩크와 마무리는 네 자루가 같다. */
@@ -52,8 +52,22 @@
   E.RIVALS = {
     taeho: { id: 'taeho', name: '태호', title: '강서브 태호', line: '제 서브, 눈으로 따라올 수 있겠어요?', main: 'm1', swap: .45, hard: .46, wide: .24, body: .42, drive: .62, skill: 0, h: 1.86, note: '강하게 밀어붙이지만 부드러운 공에 자주 띄웁니다', softWeak: .05 },
     eunju: { id: 'eunju', name: '은주', title: '철벽 은주', line: '천천히 해요. 공은 어차피 다 돌아가니까.', main: 'co', swap: .65, hard: .30, wide: .34, body: .50, drive: .36, skill: .02, h: 1.66, note: '웬만한 강타는 다 받아내지만 좌우로 흔들면 느립니다', sideWeak: .05 },
-    rina: { id: 'rina', name: '리나', title: '번개손 리나', line: '눈 깜빡이면 끝나요!', main: 'j2', swap: .60, hard: .56, wide: .20, body: .48, drive: .55, skill: .02, h: 1.72, note: '난타가 빠르지만 발밑과 몸쪽이 약합니다', bodyWeak: .07 }
+    rina: { id: 'rina', name: '리나', title: '번개손 리나', line: '눈 깜빡이면 끝나요!', main: 'j2', swap: .60, hard: .56, wide: .20, body: .48, drive: .55, skill: .02, h: 1.72, note: '난타가 빠르지만 발밑과 몸쪽이 약합니다', bodyWeak: .07 },
+    /* 투어에서 만나는 새 상대 */
+    manseok: { id: 'manseok', name: '만석', title: '딩크 장인 만석', line: '딩크 하나에 30년이 들어 있지.', lose: '허허, 젊은 손이 빠르구먼.', main: 'jb', swap: .5, hard: .24, wide: .16, body: .52, drive: .26, skill: .03, h: 1.68, note: '딩크를 낮게 깔아 좀처럼 공을 띄우지 않지만 빠른 강타에는 반응이 느립니다', calm: .45, tough: .1, hardWeak: .07, tour: 1 },
+    jia: { id: 'jia', name: '지아', title: '로브 마술사 지아', line: '어디로 넘어갈지 맞혀 봐요!', lose: '다음엔 더 높이 띄울 거예요!', main: 'm1', swap: .55, hard: .57, wide: .37, body: .25, drive: .39, skill: .03, h: 1.66, note: '키친 앞에서 머리 위로 넘기는 로브와 옆줄 쪽 먼 공을 섞지만 몸쪽 공에 약합니다', lob: .15, bodyWeak: .08, tour: 2 },
+    doyun: { id: 'doyun', name: '도윤', title: '무결점 챔피언 도윤', line: '같은 수는 두 번 안 통해요.', lose: '좋은 경기였습니다. 진짜로.', main: 'j2', swap: .9, hard: .52, wide: .28, body: .57, drive: .38, wk: { reach: .05 }, skill: .05, h: 1.80, note: '모든 공이 고르고 습관을 빨리 읽지만 여러 공을 섞어 치면 흔들립니다', readFast: 1, mixWeak: .04, tour: 3 }
   };
+  /* 연습·실전·복식에 나오는 원래 라이벌 */
+  E.CLUB = ['taeho', 'eunju', 'rina'];
+  E.josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
+
+  /* 투어: 8강(단식) → 4강(복식, 8강에서 이긴 상대가 파트너) → 결승(단식, 새 상대). adj는 상대 수준 보정 */
+  E.TOURS = [
+    { id: 'club', name: '클럽대회', place: '실내 체육관', bg: 'bg2', song: 'm3', to: 7, adj: 0, dAdj: -.04, qf: 'taeho', sf: { pt: 'taeho', op: ['eunju', 'rina'] }, fin: 'manseok', finAdj: 0, trophy: '동', title: '클럽 챔피언', pat: 'check', court: 'wood' },
+    { id: 'city', name: '시·군대회', place: '공원 야외 코트', bg: 'bg1', song: 'm2', to: 11, adj: .05, dAdj: .03, qf: 'eunju', sf: { pt: 'eunju', op: ['taeho', 'manseok'] }, fin: 'jia', finAdj: 0, trophy: '은', title: '시·군 챔피언', pat: 'wave', court: 'plaza' },
+    { id: 'nat', name: '전국대회', place: '야간 경기장', bg: 'bg3', song: 'm4', to: 11, adj: .06, dAdj: .04, qf: 'rina', sf: { pt: 'rina', op: ['manseok', 'jia'] }, fin: 'doyun', finAdj: .07, trophy: '금', title: '전국 챔피언', pat: 'crown', court: 'gold', trail: 'fire' }
+  ];
 
   /* ---------- 공 궤적 ---------- */
   E.makeBall = function (o) {
@@ -101,7 +115,7 @@
     opt = opt || {};
     const st = {
       mode, rival: E.RIVALS[rivalId], lv: E.LEVELS[level], level, shots: 0, over: null, inc: null, await: null,
-      pos: 0, opos: 0, px: 0, ox: 0, opPad: E.RIVALS[rivalId].main, opSwaps: 0, dinks: 0, even: opt.even !== false
+      pos: 0, opos: 0, px: 0, ox: 0, opPad: E.RIVALS[rivalId].main, opSwaps: 0, dinks: 0, even: opt.even !== false, adj: opt.adj || 0
     };
     const side = st.even ? 1 : -1;
     if (mode === 'ch2') { st.opos = 2; st.shots = 2; st.px = 0; st.ox = between(-.6, .6); st.oz = -6.6; st.inc = aiBall(st, 'return'); st.oppRuns = true; }
@@ -140,8 +154,14 @@
       o = { land: { x: clamp(st.px + off(.8), -2.8, 2.8), z: PZ[st.pos] + between(.7, 1.6) }, T: t(.62), hop: .5, clear: .18, flat: true, keep: .6 };
       b.sits = { soft: 'reset', hard: 'drive' };
     } else if (type === 'dink') {
-      o = { land: { x: clamp(st.px + off(1.1), -2.5, 2.5), z: between(.75, 1.75) }, T: t(.9), hop: .5, clear: .16, keep: .42 };
-      b.bounce = true; b.kitchen = true; b.sits = { soft: 'dink', hard: 'hands' };
+      o = { land: { x: clamp(st.px + off(1.1), -2.5, 2.5), z: between(.75, 1.75) }, T: t(.9), hop: .5, clear: st.rival && st.rival.tough ? .13 : .16, keep: .42 };
+      b.bounce = true; b.kitchen = true; b.sits = { soft: 'dink', hard: 'hands' }; if (st.rival && st.rival.tough) b.tough = st.rival.tough;
+    } else if (type === 'olob') {
+      /* 상대 로브: 키친에 선 내 머리 위로 넘겨 뒤로 물러나게 한다. 튄 다음 치고, 다시 전진해야 한다 */
+      from.y = .7; st.pos = 0;
+      o = { land: { x: clamp(st.px + off(1.3), -2.6, 2.6), z: between(5.3, 6.3) }, T: t(1.55), hop: .85, clear: 2.6, keep: .5 };
+      if (rnd() < st.lv.out * 1.3) { b.willOut = true; o.land.z = HL + between(.35, 1.0); }
+      b.bounce = true; b.pose = 'soft'; b.sits = { soft: 'lobsoft', hard: 'lobhard' }; /* 어느 패들에도 유리·불리하지 않은 상황 */
     } else if (type === 'wide') {
       const sd = st.wideSign || (st.px > .4 ? -1 : st.px < -.4 ? 1 : sign());
       o = { land: { x: sd * between(2.35, 2.9), z: between(2.5, 3.0) }, T: t(1.02), hop: .5, clear: .3, keep: .45 };
@@ -180,6 +200,7 @@
     const b = st.inc, sit = b.sits[kind];
     let f = b.bounce ? 1.12 : b.type === 'popup' ? 1.15 : b.hard ? .92 : 1;
     if (b.willOut) f *= .7;
+    if (b.tough) f *= 1 - b.tough;
     if (kind === 'hard' && E.erneOk(st)) f *= .8;
     return st.lv.win * f * (1 + 2.4 * E.mod(pad, sit) - 1.6 * (pen || 0));
   };
@@ -216,7 +237,7 @@
     let tx, tz, sx, T, clear, flat = false, hop = .55, type;
     if (sit === 'return') { type = 'return'; tx = ax * 2.75; tz = -(3.6 + (kind === 'hard' ? 1.2 : 0) + ad * 1.55); sx = .36; T = (kind === 'hard' ? 1.0 : 1.3) / s; clear = .5; hop = .8; }
     else if (lob) { type = 'lob'; tx = ax * 2.6; tz = -5.6; sx = .42; T = 1.55 / s; clear = 2.3; hop = .75; }
-    else if (soft) { type = sit === 'drop' ? 'drop' : sit === 'reset' ? 'reset' : 'dink'; tx = ax * 2.75; tz = -(.65 + ad * 1.2); sx = .30; T = (atK ? .88 : 1.12) / s; clear = .14; hop = .42; }
+    else if (soft) { type = sit === 'drop' ? 'drop' : sit === 'reset' || sit === 'lobsoft' ? 'reset' : 'dink'; tx = ax * 2.75; tz = -(.65 + ad * 1.2); sx = .30; T = (atK ? .88 : 1.12) / s; clear = .14; hop = .42; }
     else {
       type = sit === 'putaway' ? 'putaway' : erne ? 'erne' : atK ? 'speed' : 'drive'; flat = true;
       tx = ax * 2.85; tz = -(3.0 + ad * 3.1); sx = .38; T = (atK ? .55 : .86) / s; clear = .14; hop = .6;
@@ -272,16 +293,18 @@
       const hip = rel > -.48 && rel < -.08, feet = sh.land.z > -3.9;
       sit = hip ? 'body' : d > 1.25 ? 'reach' : 'hands';
       p = (atK ? (sh.type === 'speed' ? .76 : .86) : .82) - .17 * Math.max(0, d - .5) - (hip ? .15 + (rv.bodyWeak || 0) : 0) - (feet ? .07 + (rv.bodyWeak || 0) * .5 : 0) - .06 * (sh.q - .5);
-      sh.hip = hip; p += (rd.hard || 0) * .09 + (hip ? (rd.hip || 0) * .12 : 0);
+      sh.hip = hip; p += (rd.hard || 0) * .09 + (hip ? (rd.hip || 0) * .12 : 0) - (rv.hardWeak || 0);
     } else {
       sit = d > 1.5 ? 'reach' : 'dink';
       p = .965 - .075 * Math.max(0, d - .5) - (rv.softWeak || 0) * .5 + sh.float * .05;
       if (d > 1.5) p -= (rv.sideWeak || 0);
       p -= .010 * Math.max(0, st.shots - 8);
     }
-    p += aiPaddle(st, sit) * .75 + st.lv.ai * (hard ? 1 : .45) + rv.skill * .6;
+    p += aiPaddle(st, sit) * .75 + st.lv.ai * (hard ? 1 : .45) + rv.skill * .6 + (st.adj || 0);
+    if (rv.mixWeak && !(rd.hard || rd.soft || rd.lean || rd.hip || rd.lob)) p -= rv.mixWeak;
+    if (rv.wk && rv.wk[sit]) p -= rv.wk[sit]; /* 상대별 약한 상황 */
     p = clamp(p, .04, .985);
-    const u = rnd(), res = u < p ? 'ok' : u < p + (1 - p) * (sh.type === 'putaway' ? .12 : .42) ? 'pop' : 'miss';
+    const u = rnd(), res = u < p ? 'ok' : u < p + (1 - p) * (sh.type === 'putaway' ? .12 : .42) * (1 - (rv.calm || 0)) ? 'pop' : 'miss';
     sh.tc = tc; sh.cx = cx; sh.res = res; sh.opSit = sit;
     if (res === 'miss') { st.over = { winner: 'me', why: sh.type === 'putaway' ? 'putaway' : sh.type === 'lob' ? 'lob' : sh.type === 'erne' ? 'erne' : hard ? (sh.hip ? 'hip' : d > 1.25 ? 'pass' : 'forced') : 'softwin' }; return { shot: sh, over: st.over, reply: null }; }
     /* 다음 공 고르기 */
@@ -302,6 +325,7 @@
       const att = (sh.float > .55 ? .8 : rv.hard * .55) + (rd.soft || 0) * .15;
       const r = rnd();
       type = r < att ? (rnd() < rv.body ? 'body' : 'fast') : r < att + (1 - att) * (rv.wide + .12) ? 'wide' : 'dink';
+      if (type === 'dink' && rv.lob && st.opos === 2 && rnd() < rv.lob * 1.6) type = 'olob';
     }
     st.inc = aiBall(st, type); E.random = keep;
     if (st.oppBack && sh.type !== 'lob') { st.oppBack = false; st.opos = 2; st.oppRuns = true; }
@@ -324,8 +348,8 @@
   };
 
   /* ---------- 자동 경기(균형 시험용) ---------- */
-  E.autoRally = function (server, rival, level, bot, even) {
-    const st = E.start('match', rival, level, { server, even });
+  E.autoRally = function (server, rival, level, bot, even, adj) {
+    const st = E.start('match', rival, level, { server, even, adj });
     let pad = bot.kit[0], swaps = 0, guard = 0;
     const choose = sit => bot.kit.reduce((a, c) => E.mod(c, sit) > E.mod(a, sit) ? c : a, pad);
     if (bot.kit.length > 1) pad = choose(server === 'me' ? 'serve' : 'return');
@@ -341,9 +365,9 @@
     }
     return st.over ? st.over.winner === 'me' : rnd() < .5;
   };
-  E.autoMatch = function (rival, level, bot, to) {
+  E.autoMatch = function (rival, level, bot, to, adj) {
     let a = 0, b = 0, sv = rnd() < .5 ? 'me' : 'op'; to = to || 11;
-    while (!((a >= to || b >= to) && Math.abs(a - b) >= 2)) { const w = E.autoRally(sv, rival, level, bot, (sv === 'me' ? a : b) % 2 === 0); if (w) { a++; sv = 'me'; } else { b++; sv = 'op'; } }
+    while (!((a >= to || b >= to) && Math.abs(a - b) >= 2)) { const w = E.autoRally(sv, rival, level, bot, (sv === 'me' ? a : b) % 2 === 0, adj); if (w) { a++; sv = 'me'; } else { b++; sv = 'op'; } }
     return a > b;
   };
 

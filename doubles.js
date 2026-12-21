@@ -24,9 +24,9 @@
 
   /* ---------- 랠리 시작 ---------- */
   D.start = function (o) {
-    useK(o.level); const lv = E.LEVELS[o.level], ids = Object.keys(E.RIVALS).filter(k => k !== o.partner);
+    useK(o.level); const lv = E.LEVELS[o.level], ids = o.opp || E.CLUB.filter(k => k !== o.partner);
     const mk = (id, key) => ({ id, key, pad: E.RIVALS[id].main, swaps: 0, pos: 2, x: 0, home: 0 });
-    const st = { dbl: true, mode: 'dbl', lv, level: o.level, rival: E.RIVALS[ids[0]], shots: 0, over: null, inc: null, await: null, pos: 2, opos: 2, stack: o.stack || '', pt: mk(o.partner, 'pt'), O: [mk(ids[0], 'a'), mk(ids[1], 'b')], even: true };
+    const st = { dbl: true, mode: 'dbl', lv, level: o.level, rival: E.RIVALS[ids[0]], shots: 0, over: null, inc: null, await: null, pos: 2, opos: 2, stack: o.stack || '', pt: mk(o.partner, 'pt'), O: [mk(ids[0], 'a'), mk(ids[1], 'b')], even: true, adj: o.adj || 0 };
     st.answer = sh => answer(st, sh);
     if (o.practice) { st.home = o.stack === 'L' ? -HOME : o.stack === 'R' ? HOME : (rnd() < .5 ? -1 : 1) * HOME; st.px = st.home; seat(st.pt, -st.home); seat(st.O[0], -HOME); seat(st.O[1], HOME); st.shots = 4; st.inc = feed(st, st.O[rnd() < .5 ? 0 : 1], 'dink'); return st; }
     const m = o.match, sv = m.server, rc = D.receiver(m); st.server = sv; st.recv = rc;
@@ -88,7 +88,7 @@
     if (mid) p -= .05;
     const fin = sh.type === 'putaway';
     p += fin ? (sh.by === 'pt' ? D.K.fin : 0) : D.K.op * (hard ? 1 : .35) + (sh.by === 'pt' ? D.K.vsPt * (hard ? 1 : .3) : 0);
-    p = clamp(p + pad(o, sit) * .75 + st.lv.ai * (hard ? 1 : .45) + rv.skill * .6, .04, .985);
+    p = clamp(p + pad(o, sit) * .75 + st.lv.ai * (hard ? 1 : .45) + rv.skill * .6 + (st.adj || 0) - (hard ? rv.hardWeak || 0 : 0), .04, .985);
     const u = rnd(), res = u < p ? 'ok' : u < p + (1 - p) * (sh.type === 'putaway' ? .12 : .42) ? 'pop' : 'miss';
     Object.assign(sh, { tc, cx, res, opSit: sit, taker: o });
     if (res === 'miss') { st.inc = null; st.over = { winner: 'me', why: sh.by === 'pt' ? 'ptwin' : sh.type === 'putaway' ? 'putaway' : mid ? 'mid' : hard ? (sh.hip ? 'hip' : 'forced') : 'softwin' }; return { shot: sh, over: st.over, reply: null }; }
@@ -150,9 +150,9 @@
     }
     return st.over ? st.over.winner === 'me' : rnd() < .5;
   };
-  D.autoMatch = function (partner, level, bot, to, stack) {
+  D.autoMatch = function (partner, level, bot, to, stack, x) {
     const m = D.newMatch(rnd() < .5 ? 'us' : 'them', to); let n = 0;
-    while (!D.done(m) && n++ < 400) D.point(m, D.autoRally(D.start({ level, partner, match: m, stack }), bot) ? 'us' : 'them');
+    while (!D.done(m) && n++ < 400) D.point(m, D.autoRally(D.start(Object.assign({ level, partner, match: m, stack }, x)), bot) ? 'us' : 'them');
     m.rallies = n; return m;
   };
   if (typeof module !== 'undefined') module.exports = E;
