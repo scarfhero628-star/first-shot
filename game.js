@@ -5,7 +5,7 @@
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   /* ---------- 저장 ---------- */
-  const save = Object.assign({ level: 'easy', music: true, sfx: true, voice: true, hint: true, coach: true, tut: 0, clear: {}, best: {}, daily: null, trail: 0 }, (() => { try { return JSON.parse(localStorage.getItem('firstshot') || '{}'); } catch (e) { return {}; } })());
+  const save = Object.assign({ level: 'easy', music: true, sfx: true, voice: true, hint: true, coach: true, tut: 0, replay: true, oneHand: false, skin: { pat: 'none', court: 'auto' }, seen: null, days: 0, clear: {}, best: {}, daily: null, trail: 0 }, (() => { try { return JSON.parse(localStorage.getItem('firstshot') || '{}'); } catch (e) { return {}; } })());
   const store = () => { try { localStorage.setItem('firstshot', JSON.stringify(save)); } catch (e) { } };
 
   /* ---------- 자료 ---------- */
@@ -92,14 +92,14 @@
     flat(6.5, .3, '#000000', 0, -.17, .006, .13);
   }
   function theme(n) {
-    const t = THEMES[n]; if (!t || G.theme === n) return; G.theme = n;
+    const t = THEMES[n], sk = (save.skin || {}).court; if (!t || (G.theme === n && G.themeSkin === sk)) return; G.theme = n; G.themeSkin = sk;
     const im = IMG[t.img], h = 24 * 2.27 * im.height / im.width;
     back.geometry.dispose(); back.geometry = new T.CylinderGeometry(24, 24, h, 48, 1, true, Math.PI - 1.135, 2.27);
     back.position.y = h * (t.line - .5); if (back.material.map) back.material.map.dispose();
     back.material.map = tex(im); back.material.needsUpdate = true;
     const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), gr = q.createRadialGradient(128, 128, 20, 128, 128, 82); gr.addColorStop(0, t.near); gr.addColorStop(1, t.far); q.fillStyle = gr; q.fillRect(0, 0, 256, 256);
     ground.material.map = new T.CanvasTexture(c); ground.material.needsUpdate = true;
-    apron.material.color.set(t.apron); court.material.color.set(t.court); kitA.material.color.set(t.kit); kitB.material.color.set(t.kit); R3.setClearColor(t.sky);
+    const tc = TC(n); apron.material.color.set(tc.apron); court.material.color.set(tc.court); kitA.material.color.set(tc.kit); kitB.material.color.set(tc.kit); R3.setClearColor(t.sky);
   }
 
   /* 공 */
@@ -158,7 +158,7 @@
       if (p.id === 'co') for (let j = -3; j < 4; j++) { q.beginPath(); for (let x = -220; x <= 220; x += 10) q.lineTo(x, j * 62 + Math.sin(x / 34) * 16); q.stroke(); }
       if (p.id === 'm1') for (let j = -2; j < 3; j++) { q.beginPath(); q.moveTo(j * 58, -330); q.lineTo(j * 58, 330); q.stroke(); }
       if (p.id === 'j2') for (let j = -1; j < 3; j++) { q.beginPath(); q.moveTo(-150, -160 + j * 110); q.lineTo(0, -230 + j * 110); q.lineTo(150, -160 + j * 110); q.stroke(); }
-      q.restore(); q.globalAlpha = .18; q.fillStyle = '#fff'; q.beginPath(); q.moveTo(w * .1, 0); q.lineTo(w * .3, 0); q.lineTo(w * .62, h * .7); q.lineTo(w * .44, h * .7); q.fill(); q.globalAlpha = 1;
+      q.restore(); skinPat(q, w * .36, h * .43, Math.min(w, h) * .4, save.skin && save.skin.pat); q.globalAlpha = .18; q.fillStyle = '#fff'; q.beginPath(); q.moveTo(w * .1, 0); q.lineTo(w * .3, 0); q.lineTo(w * .62, h * .7); q.lineTo(w * .44, h * .7); q.fill(); q.globalAlpha = 1;
       q.globalCompositeOperation = 'destination-in'; q.drawImage(mk, 0, 0); q.globalCompositeOperation = 'destination-over'; q.drawImage(im, 0, 0);
       HAND[p.id] = c;
     }
@@ -179,7 +179,7 @@
   const RBG = { taeho: ['bg1', 'm2'], eunju: ['bg2', 'm3'], rina: ['bg3', 'm4'] };
 
   function begin(mode, rival) {
-    G.lastMine = G.lastIn = null; G.try = null; const c = CH[mode]; rival = rival || c.rival; E.dbl = mode === 'dbl'; document.body.classList.toggle('dbl', E.dbl); if (E.dbl) return beginDbl();
+    G.lastMine = G.lastIn = null; G.try = null; G.habit = []; G.read = {}; G.readSeen = {}; G.readNote = ''; G.repCool = false; const c = CH[mode]; rival = rival || c.rival; E.dbl = mode === 'dbl'; document.body.classList.toggle('dbl', E.dbl); if (E.dbl) return beginDbl();
     Object.assign(G, { mode, rival, me: 0, op: 0, pips: [], server: E.random() < .5 ? 'me' : 'op', focus: 0, slow: 0, ph: 'off', over: null, stat: { hit: 0, perfect: 0, use: {}, best: 0, early: 0, late: 0 } });
     theme(mode === 'match' ? RBG[rival][0] : c.bg); song(mode === 'match' ? RBG[rival][1] : c.song); setRival(rival);
     $('menu').hidden = true; $('hud').hidden = false; hudScore(); hudPads(); $('msg').className = ''; $('sit').className = '';
@@ -191,8 +191,8 @@
     const c = CH[G.mode], r = E.RIVALS[G.rival], t = document.body.classList.contains('touch');
     sheet(`<div class="who"><div class="pic" id="face"></div><div><h2>${c.no === '실전' ? '실전 경기' : c.no + ' ' + c.name}</h2><p><b>${r.title}</b><br>“${r.line}”</p><p>${r.note}.</p></div></div>
       <p>${c.goal} ${c.tip}</p>
-      <div class="keys">${t ? `<div><b>조준</b>화면을 밀면 표적이 움직입니다</div><div><b>소프트 · 강타</b>원이 노란 띠에 들어오면 누릅니다</div><div><b>패들 교체</b>아래 패들을 누릅니다</div>`
-        : `<div><b>마우스</b>조준. 파란 원은 소프트, 주황 원은 강타가 떨어질 곳입니다</div><div><b>왼쪽 클릭 강타 · 오른쪽 클릭 소프트</b>원이 노란 띠에 들어오면 누릅니다</div><div><b>숫자 1~4 · 휠</b>패들 교체</div>`}</div>
+      <div class="keys">${t ? `<div><b>조준</b>화면을 밀면 표적이 움직입니다</div><div><b>소프트 · 강타</b>${save.oneHand ? '버튼을 누른 채 좌우로 밀어 조준하고, 원이 노란 띠에 들어올 때 손을 뗍니다' : '원이 노란 띠에 들어오면 누릅니다'}</div><div><b>패들 교체</b>아래 패들을 누릅니다</div>`
+        : `<div><b>마우스</b>조준. 파란 원은 소프트, 주황 원은 강타가 떨어질 곳입니다</div><div><b>왼쪽 클릭 강타 · 오른쪽 클릭 소프트</b>원이 노란 띠에 들어오면 누릅니다</div><div><b>숫자 1~4 · 휠</b>패들 교체</div>`}${G.mode === 'ch3' || G.mode === 'match' ? `<div><b>로브 · 어니</b>키친 딩크에 ${t ? '로브 버튼' : 'W 키'}, 옆줄 쪽 먼 공에 강타는 어니</div>` : ''}</div>${G.mode === 'ch3' || G.mode === 'match' ? '<p>같은 공만 계속 치면 상대가 내 습관을 읽고 대비합니다.</p>' : ''}
       <div class="acts"><button class="sub" id="aBack">메뉴</button><button class="go" id="aGo">시작</button></div>`);
     facePic($('face'), G.rival, G.mode === 'match' ? 6 : 0);
     $('aBack').onclick = toMenu; $('aGo').onclick = () => { hide(); audioOn(); play('whistle', .5); say(G.mode === 'ch1' ? 'ch1' : G.mode, true); G.ph = 'wait'; G.until = G.now + .7; };
@@ -200,14 +200,15 @@
   function facePic(el, id, i) { const s = el.clientHeight / 512 * 2.1; el.style.backgroundImage = `url("${url(id + '.webp')}")`; el.style.backgroundSize = `${2048 * s}px ${1024 * s}px`; el.style.backgroundPosition = `${-((i % 4) * 512 + 256) * s + el.clientWidth / 2}px ${-((i > 3 ? 512 : 0) + (i === 6 ? 10 : 62)) * s}px`; }
 
   function nextRally() {
-    G.ball = null; G.over = null; G.swaps = 2; G.swapAt = -9; G.slow = 0; G.lock = 0; G.rally = 0; G.tele = false; ball.visible = false;
+    REC.length = 0; G.ball = null; G.over = null; G.swaps = 2; G.swapAt = -9; G.slow = 0; G.lock = 0; G.rally = 0; G.tele = false; ball.visible = false;
     for (const m of trail) m.material.opacity = 0;
     coach(''); if (G.mode === 'dbl') return nextDbl();
     if (X[G.mode]) return X[G.mode].next();
     let mode = G.mode, opt = {};
     if (mode === 'ch1') { const i = G.pips.length; mode = i < 5 ? 'ch1s' : 'ch1r'; opt = { server: i < 5 ? 'me' : 'op', even: i % 2 === 0 }; if (i === 5) say('ch1r', true); }
     else if (mode === 'match') opt = { server: G.server, even: (G.server === 'me' ? G.me : G.op) % 2 === 0 };
-    const st = G.st = E.start(mode, G.rival, save.level, opt);
+    const st = G.st = E.start(mode, G.rival, save.level, opt); if (reads()) st.read = G.read;
+    if (G.readNote) { coach(G.readNote); $('coach').classList.add('read'); G.coachOff = G.now + 2.8; G.readNote = ''; }
     rv.tx = st.ox; rv.tz = st.oz !== undefined ? st.oz : st.await ? -6.6 : st.opServe ? -6.95 : -E.PZ[st.opos];
     if (Math.abs(rv.z - rv.tz) > 3) rv.z = rv.tz;
     hudSwaps(); flash('');
@@ -216,13 +217,14 @@
     hudPads(); hudPhase();
   }
 
+  const lobNow = pre => { const st = G.st; return !!(st && (pre || G.ph === 'ready' || G.ph === 'in') && G.mode !== 'tut' && G.mode !== 'c_dink' && E.lobOk(st)); };
   /* 상대가 보낼 공 알리기 */
   const CALL = {
     serve: ['상대 서브 · 튄 다음 리턴', '#14224a'], return: ['서드샷 · 튄 다음 치세요', '#14224a'], feet: ['발밑 공 · 소프트로 리셋', '#0d7fa8'], smash: ['강타가 옵니다 · 소프트로 리셋', '#d23a4e'],
     dink: ['딩크 · 튄 다음 소프트', '#0d7fa8'], wide: ['먼 공 · 커트', '#7a3fd0'], fast: ['빠른 발리전', '#d23a4e'], body: ['몸쪽 공', '#d23a4e'], popup: ['뜬 공 · 강타로 마무리', '#c65a00']
   };
   const hints = () => save.hint ? (G.st ? G.st.lv.hint : 0) : 0;
-  function tell(b) { if (b.who) return tellDbl(b); if (hints()) { const c = CALL[b.type]; sit(c[0], c[1]); } else sit(''); G.told = b; hudPads(); if (b.type === 'popup') say('pop'); }
+  function tell(b) { if (b.who) return tellDbl(b); if (hints()) { const c = CALL[b.type], st = G.st, ex = st && st.inc === b && b.type === 'wide' && E.erneOk(st) ? ' · 강타면 어니' : st && st.inc === b && lobNow(true) ? (document.body.classList.contains('touch') ? ' · 로브 버튼' : ' · W 로브') : ''; sit(c[0] + ex, c[1]); } else sit(''); G.told = b; hudPads(); if (b.type === 'popup') say('pop'); }
   function launch() { const st = G.st, b = st.inc; G.try = { early: 0, late: 0 }; G.lastIn = b; if (st.dbl) return launchDbl(); G.ph = 'in'; G.ball = b; G.t0 = G.now; G.bounced = false; G.lock = 0; if (b.type === 'serve' || b.type === 'return') play('hard', .5); pose(b.hard || b.pose === 'hit' || b.type === 'return' ? 'hit' : b.pose === 'serve' ? 'serve' : 'soft'); if (st.oppRuns) { rv.tz = -2.5; st.oppRuns = false; } hudSwaps(); }
 
   /* ---------- 내 타격 ---------- */
@@ -238,10 +240,11 @@
     return { soft: { ax: clamp(p.x / 2.75, -1, 1), ad: clamp((-p.z - .65) / 1.2, 0, 1) }, hard: { ax: clamp(p.x / 2.85, -1, 1), ad: clamp((-p.z - 3) / 3.1, 0, 1) } };
   }
   function press(kind) {
-    audioOn(); if (!G.st) return;
+    audioOn(); if (G.ph === 'replay') { if (G.rep) G.rep.skip = true; return; } if (!G.st) return;
     if (G.ph === 'serve') return doServe();
     if (G.ph === 'pin') { if (G.now > (G.ptMsg || 0)) { G.ptMsg = G.now + .6; float('파트너 공', '#ffffff'); } return; }
     if (G.ph !== 'in' || G.now < G.lock || G.now < G.swapAt + .3) return;
+    let lob = false; if (kind === 'lob') { if (!lobNow()) { float('로브는 키친 딩크에서', '#e3d2ff'); return; } lob = true; kind = 'soft'; }
     const st = G.st, b = st.inc, t = G.now - G.t0, dt = t - b.contact, s = st.lv.s;
     if (b.bounce && t < b.T) {
       if (t < b.T - .45 / s) return;
@@ -250,11 +253,12 @@
     }
     const W0 = E.windowFor(st, kind, G.pad, pen(b));
     if (dt < -W0 * 2.6) return;
-    const a = aims()[kind], r = E.hit(st, { kind, ax: a.ax, ad: a.ad, dt, paddle: G.pad, pen: pen(b) });
+    const a = aims()[kind], r = E.hit(st, { kind, ax: a.ax, ad: a.ad, lob, dt, paddle: G.pad, pen: pen(b) });
     if (r.whiff) { swing(kind, null); G.lock = G.now + .2; float(r.late ? '늦었어요' : '빨라요', '#ff8f70'); G.stat[r.late ? 'late' : 'early']++; if (G.try) G.try[r.late ? 'late' : 'early']++; play('whoosh', .5); return; }
     const q = r.shot.q; G.stat.hit++; G.rally++; G.stat.best = Math.max(G.stat.best, G.rally); G.stat.use[G.pad] = (G.stat.use[G.pad] || 0) + 1;
     swing(kind, b.hit); play(kind === 'hard' && r.shot.sit !== 'return' ? 'hard' : 'soft', .9, .94 + q * .12); spark(b.hit, q);
-    if (q > .93) { G.stat.perfect++; float('완벽!', '#ffe14d'); } else float(q > .6 ? '좋아요' : dt < 0 ? '조금 빨라요' : '조금 늦어요', q > .6 ? '#b8ffd0' : '#ffd0b8');
+    if (r.shot.type === 'erne') { G.erneAt = G.real; G.erneSide = Math.sign(b.hit.x) || 1; }
+    if (r.shot.type === 'lob' || r.shot.type === 'erne') float(r.shot.type === 'lob' ? '로브!' : '어니!', '#e3d2ff'); else if (q > .93) { G.stat.perfect++; float('완벽!', '#ffe14d'); } else float(q > .6 ? '좋아요' : dt < 0 ? '조금 빨라요' : '조금 늦어요', q > .6 ? '#b8ffd0' : '#ffd0b8');
     G.focus = Math.min(1, G.focus + (q > .93 ? .2 : q > .6 ? .11 : .04)); hudZone();
     outgoing(r);
   }
@@ -268,9 +272,9 @@
   }
   function outgoing(r) {
     const st = G.st, sh = r.shot; G.ph = 'out'; G.ball = sh; G.t0 = G.now; G.bounced = false; G.tele = false; G.res = r; G.told = null;
-    if (sh.by === 'me') G.lastMine = { type: sh.type, kind: sh.kind, sit: sh.sit, q: sh.q, float: sh.float || 0, pad: G.pad };
+    if (sh.by === 'me') { G.lastMine = { type: sh.type, kind: sh.kind, sit: sh.sit, q: sh.q, float: sh.float || 0, pad: G.pad }; habitAdd(sh); }
     if (st.dbl) return outDbl(r);
-    if (sh.tc) { rv.tx = sh.cx + (sh.flat ? .15 : .35); const z = sh.at(sh.tc).z; rv.tz = sh.type === 'serve' || sh.type === 'return' ? clamp(z - .5, -7.4, -2.5) : -2.5; }
+    if (sh.tc) { rv.tx = sh.cx + (sh.flat ? .15 : .35); const z = sh.at(sh.tc).z; rv.tz = sh.type === 'serve' || sh.type === 'return' || (sh.type === 'lob' && !sh.short) ? clamp(z - .5, -7.4, -2.5) : -2.5; }
     if (sh.type === 'return') { const q = st.opos; rv.tz = clamp(sh.land.z - 1, -7.2, -4.5); }
     sit(''); hudPads(); hudPhase();
     if (sh.kind === 'soft' && st.pos === 1 && !r.over) say('advance');
@@ -287,6 +291,7 @@
     } else flash(me ? (o.why === 'reached' ? '키친 도착!' : G.mode === 'ch2' ? '성공!' : '득점!') : '실점', text, 1.6);
     if (o.why !== 'landed') { const v = { net: 'net', long: 'long', wide: 'long', short: 'net', missed: 'missed', letout: 'letout', twobounce: 'bounce', kitchen: 'kitchen', hip: 'hip', reached: 'reached' }[o.why]; if (v) say(v); else if (me && G.ball && G.ball.q > .93) say('perfect'); }
     play(good ? 'cheer' : 'aww', good ? .55 : .4); pose(o.winner === 'op' ? 'win' : o.winner === 'me' ? 'sad' : 'ready');
+    { const hn = habitNote(); if (hn) G.readNote = hn; }
     if (save.coach) { const c = o.why === 'landed' && !good ? '십자선을 위로 올려 원을 노란 구역까지 깊게 두세요.' : o.winner === 'op' ? coachLine(o) : ''; if (c) { coach(c); G.until += .8; } }
     if (G.mode === 'ch1') { G.pips.push(good); }
     else if (G.mode === 'ch2') { G.pips.push(me); }
@@ -312,6 +317,7 @@
       if (!save.clear[k]) { save.clear[k] = 1; }
       if (G.mode === 'match') for (const c of ['ch1', 'ch2', 'ch3']) if (!save.clear[c]) { save.clear[c] = 1; gift = `실전 승리로 ${CH[c].no} ${CH[c].name}도 통과했습니다. `; break; }
       const n = unlocked(); if (n > save.trail && Object.keys(save.clear).length > n0) { save.trail = n; gift += '새 공 궤적 색을 얻었습니다. '; } store();
+      const ns = newSkins(); if (ns.length) gift += `새 꾸미기: ${ns.join(', ')}. `;
     }
     const s = G.stat, tot = Object.values(s.use).reduce((a, b) => a + b, 0) || 1, y = G.pips.filter(Boolean).length;
     const res = G.mode === 'dbl' && !G.prac ? `${G.m.us} : ${G.m.them}` : G.mode === 'match' || G.mode === 'ch3' || G.mode === 'dbl' ? `${G.me} : ${G.op}` : G.mode === 'ch1' ? `${y} / 10` : `${y} / 3`;
@@ -323,7 +329,7 @@
       sheet(`<h2>${win ? (G.mode === 'match' || G.mode === 'dbl' ? '승리!' : '통과!') : '한 번 더!'}</h2>
       <div class="big"><div><b>${res}</b>${G.mode === 'match' || G.mode === 'ch3' || G.mode === 'dbl' ? '점수' : '성공'}</div><div><b>${Math.round(100 * s.perfect / Math.max(1, s.hit))}%</b>완벽한 타격</div><div><b>${s.best}</b>최다 연속 타격</div></div>
       <div class="use">${E.PADDLES.map(p => { const k = Math.round(100 * (s.use[p.id] || 0) / tot); return `<div style="--p:${p.color}"><span>${p.name}</span><span><i style="width:${k}%"></i></span><span>${k}%</span></div>`; }).join('')}</div>
-      <p>${gift}${more}</p><div class="mini"><button id="aCard">결과 카드 만들기</button></div>
+      <p>${gift}${more}${readSummary()}</p><div class="mini"><button id="aCard">결과 카드 만들기</button></div>
       <div class="acts"><button class="sub" id="aBack">메뉴</button><button class="${win && nx ? 'sub' : 'go'}" id="aAgain">다시 하기</button>${win && nx ? `<button class="go" id="aNext">${CH[nx].name}</button>` : ''}</div>`);
       $('aBack').onclick = toMenu; $('aAgain').onclick = () => { hide(); begin(G.mode, G.rival); if (G.mode === 'dbl') startDbl(); };
       if ($('aNext')) $('aNext').onclick = () => { hide(); nx === 'match' ? pickRival() : begin(nx); }; $('aCard').onclick = () => shareSheet(show);
@@ -390,6 +396,7 @@
   function camSnap(pos) { G.camz = E.PZ[pos] + 1.55; G.camx = 0; G.fov = [47, 52, 57][pos]; }
 
   function step(dt) {
+    if (G.ph === 'replay') { G.real += dt; return replayStep(dt); }
     const real = dt; G.real += real; const ts = G.real < G.slow ? .45 : 1; dt *= ts; G.now += dt;
     const st = G.st;
     if (msgT && G.now > msgT) { $('msg').className = ''; msgT = 0; }
@@ -412,14 +419,15 @@
         if (t >= s.tc) { play(r.reply.hard || r.reply.type === 'return' ? 'hard' : 'soft', .6, 1.05); launch(); hudPhase(); }
       } else if (s.tc && s.res === 'miss') { const w = st.dbl ? actOf(s.taker) : rv; if (t > s.tc - .22 && w.pose !== 'reach' && G.ph === 'out') act(w, 'reach', w.tx > w.x + .1, .9); if (t > s.tc + .28) rallyOver(r.over, 0); }
       else if (t > (s.tc && r.over.why === 'landed' ? s.T + .12 : s.T + .12)) rallyOver(r.over, 0);
-    } else if (G.ph === 'ending' && G.now > G.until) settle();
+    } else if (G.ph === 'ending' && G.now > G.until) { if (!(wantReplay() && startReplay())) settle(); }
     else if (G.ph === 'dead' && G.now > G.until) after();
+    if (G.coachOff && G.now > G.coachOff) { G.coachOff = 0; coach(''); }
     if (G.mode === 'c_wing' && G.chal && G.chal.end) { const k = Math.max(0, Math.ceil(G.chal.end - G.now)); if (k !== G.chal.ls) { G.chal.ls = k; hudScore(); } }
 
     /* 상대 움직임 */
     if (G.mode !== 'dbl') { const k = 1 - Math.exp(-dt * 5.5); rv.x = lerp(rv.x, rv.tx, k); rv.z = lerp(rv.z, rv.tz, 1 - Math.exp(-dt * 3.2)); }
     if (G.mode !== 'dbl') if ((G.ph === 'in' && G.now - G.t0 > .45 && st && st.inc) || (G.ph === 'out' && !G.tele && G.now - G.t0 > .12 && (!G.res || !G.res.over))) if (rv.pose !== 'ready') pose('ready');
-    if (G.mode !== 'dbl' && G.ph === 'in' && st) { rv.tx = lerp(rv.tx, st.ox * .5, dt * 1.6); if (st.oz === undefined && st.mode !== 'ch1r' && rv.tz < -2.5 && !st.opServe) rv.tz = -2.5; }
+    if (G.mode !== 'dbl' && G.ph === 'in' && st) { rv.tx = lerp(rv.tx, st.ox * .5 + ((st.read && st.read.lean) || 0) * .8, dt * 1.6); if (st.oz === undefined && st.mode !== 'ch1r' && rv.tz < -2.5 && !st.opServe) rv.tz = -2.5; }
     if (st && st.opServe && G.ph === 'out') st.opServe = false;
 
     /* 내 시점 */
@@ -427,6 +435,7 @@
     if (st) {
       px = st.px; pz = E.PZ[st.pos];
       if (G.ph === 'in') { px = G.ball.hit.x - G.ball.side * (W < H ? .12 : .42); low = G.ball.hit.y < .7 ? .22 : 0; pz = Math.max(1.9, Math.min(pz, G.ball.hit.z + .75)); if (G.ball.hit.z + .6 > pz) pz = G.ball.hit.z + .6; }
+      if (G.erneAt && G.real - G.erneAt < .7) px += G.erneSide * .9 * Math.sin(Math.PI * (G.real - G.erneAt) / .7);
       if (st.dbl) pz += .35; const tf = [47, 52, 57][st.pos]; G.fov = lerp(G.fov, tf, 1 - Math.exp(-dt * 3));
     }
     G.camx = lerp(G.camx, clamp(px, -3, 3), 1 - Math.exp(-dt * 6.2 * (st ? st.lv.s + .42 : 1))); G.camz = lerp(G.camz, pz + 1.55, 1 - Math.exp(-dt * 3.2)); G.low = lerp(G.low || 0, low, 1 - Math.exp(-dt * 5));
@@ -480,7 +489,8 @@
     }
     for (const [m, b] of [[mSoft, bSoft], [mHard, bHard]]) { b.visible = m.visible; b.position.set(m.position.x, .75, m.position.z); }
     const tg = G.chal && G.ph !== 'off' && (G.mode === 'c_dink' || G.mode === 'tut') ? G.chal.tgt : null; tgtO.visible = tgtI.visible = !!tg; if (tg) { tgtO.position.x = tgtI.position.x = tg.x; tgtO.position.z = tgtI.position.z = tg.z; const k = 1 + Math.sin(G.real * 5) * .05; tgtO.scale.setScalar(k); }
-    if (!G.mute) { R3.render(scene, cam); draw(); }
+    const lb = lobNow() && document.body.classList.contains('touch'); if (lb !== G.lobShown) { G.lobShown = lb; $('bLob').hidden = !lb; }
+    if (!G.mute) { R3.render(scene, cam); draw(); record(); }
   }
   function opChip() { if (G.st.dbl) return hudScore(); const p = E.paddle(G.st.opPad), e = $('opi'); if (e) { e.style.background = p.color; e.title = p.name; } }
 
@@ -502,7 +512,7 @@
       }
       const sk = (G.real - (G.swapR || -9)) / .3; if (G.swapAt !== G.swapSeen) { G.swapSeen = G.swapAt; G.swapR = G.real; }
       if (sk < 1 && sk >= 0) cy += Math.sin(Math.PI * Math.min(1, 1 - sk)) * H * .42 * (1 - sk);
-      g2.save(); g2.translate(cx, cy + (still ? 0 : Math.sin(G.real * 2.2) * 4)); g2.rotate(rot); g2.drawImage(im, -im.width * sc * .52, -im.height * sc * .56, im.width * sc, im.height * sc); g2.restore();
+      const cy2 = cy + (still ? 0 : Math.sin(G.real * 2.2) * 4); g2.save(); g2.translate(cx, cy2); g2.rotate(rot); g2.drawImage(im, -im.width * sc * .52, -im.height * sc * .56, im.width * sc, im.height * sc); g2.restore(); G.handRec = [cx / W, cy2 / H, rot, G.pad];
     }
     minimap(st, tall, touch);
     /* 타이밍 원 */
@@ -533,7 +543,7 @@
     if (G.real < G.slow) { g2.strokeStyle = '#ffd83488'; g2.lineWidth = 26; g2.strokeRect(0, 0, W, H); }
   }
   function minimap(st, tall, touch) {
-    if (!st) return; const mh = tall ? 136 : clamp(H * .3, 112, 210), mw = mh * .5, x = 12, y = tall ? 122 : touch && H < 480 ? 64 : 72, k = mh / 15.4, X = v => x + mw / 2 + v * k, Y = v => y + mh / 2 + v * k, t = THEMES[G.theme];
+    if (!st) return; const mh = tall ? 136 : clamp(H * .3, 112, 210), mw = mh * .5, x = 12, y = tall ? 122 : touch && H < 480 ? 64 : 72, k = mh / 15.4, X = v => x + mw / 2 + v * k, Y = v => y + mh / 2 + v * k, t = TC(G.theme);
     g2.globalAlpha = .93; g2.fillStyle = '#14224a'; rr2(x - 3, y - 3, mw + 6, mh + 6, 10); g2.fillStyle = t.apron; rr2(x, y, mw, mh, 8); g2.globalAlpha = 1;
     g2.fillStyle = t.court; g2.fillRect(X(-3.05), Y(-6.7), 6.1 * k, 13.4 * k); g2.fillStyle = t.kit; g2.fillRect(X(-3.05), Y(-2.13), 6.1 * k, 4.26 * k);
     if (boxZone.visible || deepZone.visible) { g2.fillStyle = '#ffd834cc'; const w = boxZone.visible ? 3 : 6.1; g2.fillRect(X((boxZone.visible ? boxZone.position.x : 0) - w / 2), Y(-6.7), w * k, 1.7 * k); }
@@ -636,6 +646,105 @@
     $('score').innerHTML = `<span>나·${nm(G.partner)}</span><b>${G.prac ? G.me : m.us}</b><b>${G.prac ? G.op : m.them}</b><span>${opp2}</span>`;
     const who = { me: '나', pt: nm(G.partner) }[m.server] || (st ? nm(st.O.find(q => q.key === m.server).id) : '');
     $('pips').innerHTML = G.prac ? '' : `<span class="srv ${m.serving}">${who ? who + ' 서브 · ' : ''}${m.us === 0 && m.them === 0 && m.num === 2 ? '시작 서버' : m.num === 1 ? '첫 번째 서버' : '두 번째 서버'}</span>`;
+  }
+
+  /* ---------- 득점 다시 보기 ---------- */
+  const REC = [];
+  function record() {
+    if (!(G.ph === 'in' || G.ph === 'out' || G.ph === 'ending' || G.ph === 'pin' || G.ph === 'ready' || G.ph === 'ptserve')) return;
+    REC.push({ t: G.real, p: cam.position.toArray(), q: cam.quaternion.toArray(), f: cam.fov, b: ball.visible ? [ball.position.x, ball.position.y, ball.position.z, ball.scale.x] : null,
+      a: ACT.map(a => a.on ? [a.x, a.z, a.pose, a.flip ? 1 : 0, a.mesh.position.y] : null), h: G.handRec ? G.handRec.slice() : null });
+    while (REC.length && G.real - REC[0].t > 2.6) REC.shift();
+  }
+  function wantReplay() {
+    const o = G.over; if (!save.replay || G.mute || !o || o.winner !== 'me' || !(G.mode === 'ch3' || G.mode === 'match' || G.mode === 'dbl')) return false;
+    const ok = ['putaway', 'hip', 'pass', 'mid', 'lob', 'erne', 'ptwin'].includes(o.why) || (o.why === 'forced' && G.lastMine && G.lastMine.q > .93);
+    if (ok && G.repCool) { G.repCool = false; return false; } return ok;
+  }
+  function startReplay() {
+    const F = REC.filter(f => f.t >= G.real - 1.7); if (F.length < 20) return false;
+    G.rep = { F, t0: F[0].t, len: F[F.length - 1].t - F[0].t, t: 0, skip: false }; G.ph = 'replay'; G.repCool = true;
+    flash(''); sit(''); coach(''); for (const m of trail) m.material.opacity = 0; for (const m of [mSoft, mHard, bSoft, bHard, hipDot, landRing, tgtO, tgtI]) m.visible = false; play('whoosh', .5, .55);
+    return true;
+  }
+  const qB = new T.Quaternion();
+  function replayStep(dt) {
+    const R = G.rep; R.t += dt * .45;
+    if (R.skip || R.t >= R.len) { G.rep = null; G.ph = 'ending'; return settle(); }
+    const t = R.t0 + R.t, F = R.F; let i = 0; while (i < F.length - 2 && F[i + 1].t < t) i++;
+    const a = F[i], b = F[i + 1], k = clamp((t - a.t) / Math.max(1e-4, b.t - a.t), 0, 1), L = (u, v) => lerp(u, v, k);
+    cam.position.set(L(a.p[0], b.p[0]), L(a.p[1], b.p[1]), L(a.p[2], b.p[2])); cam.quaternion.fromArray(a.q).slerp(qB.fromArray(b.q), k); cam.fov = L(a.f, b.f); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const bb = a.b && b.b; ball.visible = shade.visible = !!bb; if (bb) { ball.position.set(L(a.b[0], b.b[0]), L(a.b[1], b.b[1]), L(a.b[2], b.b[2])); ball.scale.setScalar(a.b[3]); shade.position.set(ball.position.x, .011, ball.position.z); }
+    ACT.forEach((A, j) => { const fa = a.a[j], fb = b.a[j] || fa; A.mesh.visible = A.shade.visible = !!fa; if (!fa) return; const x = L(fa[0], fb[0]), z = L(fa[1], fb[1]); A.mesh.position.set(x, fa[4], z); A.mesh.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z) * (A.back ? 1 : .8); A.shade.position.set(x, .009, z); const pi = POSE[fa[2]], u = A.mesh.material.uniforms; u.off.value.set((pi % 4) / 4, pi < 4 ? .5 : 0); u.flip.value = fa[3]; });
+    R3.render(scene, cam); drawReplay(k < .5 ? a : b);
+  }
+  function drawReplay(fr) {
+    g2.setTransform(DPR, 0, 0, DPR, 0, 0); g2.clearRect(0, 0, W, H);
+    const im = fr.h && HAND[fr.h[3]]; if (im) { const tall = W < H, size = tall ? Math.min(W * .78, H * .42) : Math.min(H * .62, W * .42), sc = size * 1.48 / im.height; g2.save(); g2.translate(fr.h[0] * W, fr.h[1] * H); g2.rotate(fr.h[2]); g2.drawImage(im, -im.width * sc * .52, -im.height * sc * .56, im.width * sc, im.height * sc); g2.restore(); }
+    const bh = Math.round(H * .075); g2.fillStyle = '#000000a8'; g2.fillRect(0, 0, W, bh); g2.fillRect(0, H - bh, W, bh);
+    const ly = W < H ? Math.max(bh, 150) + 30 : bh + 92; label('다시 보기', W / 2, ly, 30, '#ffe14d'); label(document.body.classList.contains('touch') ? '화면을 누르면 넘어갑니다' : '클릭하면 넘어갑니다', W / 2, ly + 32, 16, '#ffffff');
+  }
+
+  /* ---------- 내 습관을 읽는 상대 (3장·실전) ---------- */
+  const reads = () => G.mode === 'ch3' || G.mode === 'match';
+  function habitAdd(sh) {
+    if (!reads() || sh.type === 'serve' || sh.type === 'return' || !sh.land) return;
+    const H = G.habit || (G.habit = []); H.push({ k: sh.kind === 'hard' ? 1 : 0, s: Math.abs(sh.land.x) > .9 ? Math.sign(sh.land.x) : 0, hip: sh.hip ? 1 : 0, lob: sh.type === 'lob' ? 1 : 0 }); if (H.length > 12) H.shift();
+  }
+  function habitRead() {
+    const H = G.habit || [], n = H.length, r = { hard: 0, soft: 0, lean: 0, hip: 0, lob: 0 }; if (n < 6) return r;
+    const hr = H.reduce((a, h) => a + h.k, 0) / n, L = H.filter(h => h.s < 0).length, R = H.filter(h => h.s > 0).length, hp = H.reduce((a, h) => a + h.hip, 0), dom = Math.max(L, R) / n;
+    r.hard = clamp((hr - .55) / .3, 0, 1); r.soft = n >= 10 ? clamp((.1 - hr) / .1, 0, 1) : 0;
+    r.lean = dom > .66 && Math.max(L, R) >= 5 ? (R > L ? 1 : -1) * clamp((dom - .66) / .25, 0, 1) * .6 : 0; r.hip = clamp((hp - 2) / 3, 0, 1); r.lob = clamp((H.reduce((a, h) => a + h.lob, 0) - 1) / 3, 0, 1);
+    return r;
+  }
+  function habitNote() {
+    if (!reads()) return ''; const r = G.read = habitRead(), s = G.readSeen || (G.readSeen = {}), nm = E.RIVALS[G.rival].name + '가';
+    const pick = r.hard >= .5 && !s.hard ? ['hard', `${nm} 내 강타를 읽기 시작했어요. 소프트를 섞어 흔들어 보세요.`] : r.hip >= .5 && !s.hip ? ['hip', `${nm} 몸쪽 강타를 대비하고 있어요. 옆이나 발밑을 노려 보세요.`]
+      : Math.abs(r.lean) >= .3 && !s.lean ? ['lean', `${nm} 내 공이 ${r.lean < 0 ? '왼쪽' : '오른쪽'}으로만 오는 걸 알고 그쪽에 서 있어요. 반대쪽이 비었어요.`] : r.lob >= .5 && !s.lob ? ['lob', `${nm} 내 로브를 기다리고 있어요. 이제 로브가 잘 안 통할 거예요.`] : r.soft >= .5 && !s.soft ? ['soft', `${nm} 딩크만 오는 걸 알아챘어요. 먼저 공격해 올 수 있어요.`] : null;
+    if (!pick) return ''; s[pick[0]] = 1; return pick[1];
+  }
+  const readSummary = () => { const k = Object.keys(G.readSeen || {}); return k.length && reads() ? ` ${E.RIVALS[G.rival].name}가 읽은 내 습관: ${k.map(x => ({ hard: '강타 위주', soft: '딩크만', lean: '한쪽 쏠림', hip: '몸쪽 공격', lob: '로브 자주' }[x])).join(', ')}.` : ''; };
+
+  /* ---------- 꾸미기 (모양만 바뀌고 성능은 그대로) ---------- */
+  const PATS = [['none', '기본', ''], ['stripe', '줄무늬', '1장 통과'], ['star', '별', '도전 별 3개'], ['flame', '불꽃', '실전 경기 1승'], ['bolt', '번개', '치킨윙 사격 별 3개'], ['rainbow', '무지개', '오늘의 도전 3일']];
+  const COURTS = { auto: ['장마다', '', null], emerald: ['에메랄드', '2장 통과', { court: '#1f8f5a', kit: '#63d394', apron: '#1d5a8f' }], sunset: ['노을', '3장 통과', { court: '#e0663a', kit: '#ffb070', apron: '#6a3a8f' }], night: ['밤하늘', '복식 1승', { court: '#2a2f7a', kit: '#5f6fe0', apron: '#121640' }], cherry: ['체리', '끝없는 랠리 별 2개', { court: '#c23a64', kit: '#ff92b6', apron: '#3a2a6a' }] };
+  const TRAIL_N = ['흰색', '하늘', '귤색', '분홍', '황금'];
+  const TC = n => { const t = THEMES[n], c = COURTS[(save.skin || {}).court]; return c && c[2] ? Object.assign({}, t, c[2]) : t; };
+  function owned() {
+    const c = save.clear, top = id => Math.max(0, ...['easy', 'normal', 'hard'].map(l => nStar(id, save.best[id + '_' + l] || 0))), any = p => Object.keys(c).some(k => k.startsWith(p));
+    return new Set(['p_none', 'c_auto', c.ch1 && 'p_stripe', top('dink') + top('rally') + top('wing') >= 3 && 'p_star', any('m_') && 'p_flame', top('wing') >= 3 && 'p_bolt', (save.days || 0) >= 3 && 'p_rainbow',
+      c.ch2 && 'c_emerald', c.ch3 && 'c_sunset', any('d_') && 'c_night', top('rally') >= 2 && 'c_cherry'].filter(Boolean));
+  }
+  function newSkins() {
+    const o = owned(), seen = new Set(save.seen || []), fresh = [...o].filter(k => !seen.has(k)); save.seen = [...o]; store();
+    return fresh.map(k => k[0] === 'p' ? PATS.find(p => p[0] === k.slice(2))[1] + ' 무늬 패들' : COURTS[k.slice(2)][0] + ' 코트');
+  }
+  function star5(q, x, y, r) { q.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .42 : r; q.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } q.closePath(); q.fill(); }
+  function skinPat(q, cx, cy, R, k) {
+    if (!k || k === 'none') return; q.save();
+    if (k === 'stripe') { q.globalAlpha = .38; q.strokeStyle = '#ffffff'; q.lineWidth = R * .1; for (let i = -7; i <= 7; i++) { q.beginPath(); q.moveTo(cx + i * R * .3 - R, cy - R * 1.5); q.lineTo(cx + i * R * .3 + R, cy + R * 1.5); q.stroke(); } }
+    if (k === 'star') { q.globalAlpha = .85; q.fillStyle = '#fff3a0'; for (const [x, y, r] of [[0, 0, .24], [-.5, -.6, .13], [.45, -.4, .11], [-.35, .55, .12], [.5, .6, .14], [.05, -1, .1], [-.05, 1.05, .09]]) star5(q, cx + x * R, cy + y * R, r * R); }
+    if (k === 'flame') { const g = q.createLinearGradient(0, cy + R * 1.4, 0, cy - R * .5); g.addColorStop(0, '#ff3d00'); g.addColorStop(.55, '#ffb300'); g.addColorStop(1, '#ffe08200'); q.fillStyle = g; q.globalAlpha = .8; q.beginPath(); q.moveTo(cx - R * 1.2, cy + R * 1.6); for (let i = 0; i <= 6; i++) { const x = cx - R * 1.2 + i * R * .4; q.quadraticCurveTo(x + R * .05, cy - R * (i % 2 ? .45 : .05), x + R * .2, cy + R * (i % 2 ? .3 : -.2)); } q.lineTo(cx + R * 1.3, cy + R * 1.6); q.fill(); }
+    if (k === 'bolt') { q.globalAlpha = .95; q.fillStyle = '#ffe14d'; q.strokeStyle = '#14224a'; q.lineWidth = R * .04; q.beginPath(); [[.12, -1.15], [-.38, .02], [-.02, .02], [-.22, 1.15], [.4, -.22], [.04, -.22], [.32, -1.15]].forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](cx + x * R, cy + y * R)); q.closePath(); q.fill(); q.stroke(); }
+    if (k === 'rainbow') { q.globalAlpha = .62; q.lineWidth = R * .15; ['#ff4d4d', '#ff9f1c', '#ffe14d', '#3ddc84', '#3fa7ff', '#8f5bff'].forEach((c, i) => { q.strokeStyle = c; q.beginPath(); q.arc(cx, cy + R * 1.1, R * (1.3 - i * .15), Math.PI, 0); q.stroke(); }); }
+    q.restore();
+  }
+  function patPic(id) { const c = document.createElement('canvas'); c.width = c.height = 88; const q = c.getContext('2d'), p = E.paddle(G.pad) || E.PADDLES[0]; q.beginPath(); q.arc(44, 44, 44, 0, 7); q.clip(); q.fillStyle = p.color; q.fillRect(0, 0, 88, 88); skinPat(q, 44, 44, 38, id); return c.toDataURL(); }
+  function skinSheet() {
+    const o = owned(), un = unlocked(), sk = save.skin;
+    const opt = (g, v, nm, cond, sw, on, ok) => `<button class="sk${on ? ' on' : ''}" data-g="${g}" data-v="${v}"${ok ? '' : ' disabled'}><i style="${sw}"></i><b>${nm}</b>${ok ? '' : `<span>${cond}</span>`}</button>`;
+    sheet(`<h2>꾸미기</h2><p>모양만 바뀌고 성능은 그대로입니다. 장을 통과하고 도전에서 별을 모으면 더 열립니다.</p>
+      <div class="opt"><b>패들 무늬</b><div class="skg">${PATS.map(([id, nm, cond]) => opt('pat', id, nm, cond, `background-image:url(${patPic(id)})`, sk.pat === id, o.has('p_' + id))).join('')}</div></div>
+      <div class="opt"><b>코트 색</b><div class="skg">${Object.entries(COURTS).map(([id, [nm, cond, c]]) => opt('court', id, nm, cond, c ? `background:linear-gradient(${c.court} 0 58%,#fff 0 63%,${c.kit} 0)` : 'background:conic-gradient(#2c6fe3 0 33%,#1b9aa0 0 66%,#6540cf 0)', sk.court === id, o.has('c_' + id))).join('')}</div></div>
+      <div class="opt"><b>공 궤적 색</b><div class="skg">${TRAILS.map((c, i) => opt('trail', i, TRAIL_N[i], `장·실전 ${i}개 통과`, `background:${c}`, save.trail === i, i <= un)).join('')}</div></div>
+      <div class="acts"><button class="go" id="aBack">닫기</button></div>`);
+    $('aBack').onclick = hide;
+    $('card').querySelectorAll('.sk:not([disabled])').forEach(b => b.onclick = () => {
+      const g = b.dataset.g, v = b.dataset.v; audioOn(); play('swap', .5);
+      if (g === 'trail') save.trail = +v; else save.skin = Object.assign({}, save.skin, { [g]: v });
+      store(); if (g === 'pat') buildHands(); if (g === 'court' && G.theme) { const n = G.theme; G.theme = ''; theme(n); } skinSheet();
+    });
   }
 
   /* ---------- 손풀기 · 도전 · 오늘의 도전 ---------- */
@@ -772,9 +881,9 @@
     if (G.mode === 'tut') return tutEnd();
     G.ph = 'off'; G.ball = null; ball.visible = false; sit(''); coach(''); if (music) music.volume = .3;
     const id = G.mode.slice(2), c = CHAL[id], ch = G.chal, sc = ch.score, n = nStar(id, sc), k = id + '_' + save.level; let rec = false;
-    if (ch.daily) { if (!save.daily || save.daily.d !== ch.d) save.daily = { d: ch.d, best: 0, tries: 0 }; save.daily.tries++; if (sc > save.daily.best) { rec = save.daily.tries > 1; save.daily.best = sc; } }
+    if (ch.daily) { if (!save.daily || save.daily.d !== ch.d) { save.daily = { d: ch.d, best: 0, tries: 0 }; save.days = (save.days || 0) + 1; } save.daily.tries++; if (sc > save.daily.best) { rec = save.daily.tries > 1; save.daily.best = sc; } }
     else { if (sc > (save.best[k] || 0)) { rec = (save.best[k] || 0) > 0; save.best[k] = sc; } }
-    store(); play(n ? 'fanfare' : 'aww', .8); say(n ? 'clear' : 'lose', true); pose(n ? 'sad' : 'win');
+    store(); const ns = newSkins(); play(n ? 'fanfare' : 'aww', .8); say(n ? 'clear' : 'lose', true); pose(n ? 'sad' : 'win');
     const rows = id === 'dink' ? [['한가운데', ch.a], ['명중', ch.b], ['빗나감', ch.c]] : id === 'rally' ? [['최장 연속', ch.top], ['상대 실수', ch.a], ['남은 목숨', Math.max(0, ch.lives)]] : [['치킨윙', ch.a], ['다른 득점', ch.b], ['실점', ch.c]];
     const best = ch.daily ? save.daily.best : save.best[k], lv = ch.daily ? '보통' : E.LEVELS[save.level].name;
     const tip = id === 'dink' ? (ch.c > ch.a + ch.b ? '파란 원을 먼저 과녁에 맞춰 두고, 공이 튄 다음 치세요.' : ch.a < ch.b ? '「완벽!」 타이밍일수록 원 한가운데에 가깝게 떨어집니다.' : '조준과 타이밍이 모두 좋습니다.')
@@ -784,7 +893,7 @@
     const show = () => {
       sheet(`<h2>${ch.daily ? '오늘의 도전 끝!' : '도전 끝!'}</h2><div class="rate big3">${stars(n)}${rec ? '<em>기록 갱신!</em>' : ''}</div>
         <div class="big"><div><b>${sc}점</b>${c.name}</div>${rows.map(r => `<div><b>${r[1]}</b>${r[0]}</div>`).join('')}</div>
-        <p>최고 기록 ${best}점 (${ch.daily ? '오늘' : lv}). ${n < 3 ? `별 ${n + 1}개까지 ${c.star[n] - sc}점 남았습니다.` : '별 세 개를 모두 모았습니다!'} ${tip}</p>
+        <p>최고 기록 ${best}점 (${ch.daily ? '오늘' : lv}). ${n < 3 ? `별 ${n + 1}개까지 ${c.star[n] - sc}점 남았습니다.` : '별 세 개를 모두 모았습니다!'} ${tip}${ns.length ? ` 새 꾸미기: ${ns.join(', ')}.` : ''}</p>
         <div class="acts"><button class="sub" id="aBack">메뉴</button><button class="sub" id="aAgain">다시 하기</button><button class="go" id="aCard">결과 카드</button></div>`);
       $('aBack').onclick = toMenu; $('aAgain').onclick = () => { hide(); xBegin(G.mode, ch.daily); }; $('aCard').onclick = () => shareSheet(show);
     };
@@ -813,6 +922,7 @@
       case 'wide': return sv ? '서브는 대각선 노란 상자 안을 노리세요.' : '옆으로 나갔어요. 원을 사이드라인에서 반 걸음 안쪽에 두세요.' + weak;
       case 'net': return (me.q < .6 ? '타이밍이 벗어나 네트에 걸렸어요. 원이 노란 띠 가운데일 때 치세요.' : '네트에 걸렸어요. 「완벽!」에 가깝게 치면 더 높게 넘어갑니다.') + weak;
       case 'kitchen': return '키친에 떨어지는 공은 한 번 튄 다음에 칩니다.';
+      case 'ernefault': return '어니는 원이 노란 띠 한가운데일 때만 됩니다. 빠르거나 늦으면 키친을 밟아요.';
       case 'twobounce': return '리턴과 서드샷은 한 번 튄 다음에 칩니다.';
       case 'missed':
         if (tr.late > tr.early) return '늦었어요. 원이 노란 띠에 닿기 시작할 때 누르세요.';
@@ -879,7 +989,7 @@
     const n = s => E.SIT[s], pc = v => Math.round(v * 240);
     sheet(`<h2>패들 4종</h2><p>강점과 약점이 두 개씩이고, 어느 한 자루도 전체 승률에서 앞서지 않도록 맞췄습니다. 숫자는 타이밍 여유가 늘거나 주는 비율입니다.</p>
       <table class="pt"><tr><th>패들</th><th>강점</th><th>약점</th></tr>${E.PADDLES.map(p => `<tr><td><span style="display:flex;gap:8px;align-items:center">${padIcon(p).replace('<svg', '<svg width="24" height="34" style="flex:none"')}<b>${p.name}</b></span>${p.line}</td><td class="g">${p.best.map(s => `${n(s)} +${pc(E.TUNE[s].b)}%`).join('<br>')}</td><td class="r">${p.weak.map(s => `${n(s)} −${pc(E.TUNE[s].w)}%`).join('<br>')}</td></tr>`).join('')}</table>
-      <p>딩크와 뜬 공 마무리는 네 자루가 같습니다. 복식은 상황 비율이 달라 숫자를 따로 맞췄습니다. 랠리 중에는 두 번까지 바꿀 수 있고, 상대가 치기 전에 바꾸면 불이익이 없습니다. 게임용으로 정한 성능이며 제조사와 관련이 없습니다.</p>
+      <p>딩크, 뜬 공 마무리, 로브는 네 자루가 같고, 어니는 먼 공 커트 수치를 따릅니다. 복식은 상황 비율이 달라 숫자를 따로 맞췄습니다. 랠리 중에는 두 번까지 바꿀 수 있고, 상대가 치기 전에 바꾸면 불이익이 없습니다. 게임용으로 정한 성능이며 제조사와 관련이 없습니다.</p>
       <div class="acts"><button class="go" id="aBack">닫기</button></div>`);
     $('aBack').onclick = hide;
   }
@@ -890,14 +1000,14 @@
   };
   function setSheet() {
     const seg = (id, t, o, v) => `<div class="opt"><b>${t}</b><div class="seg" id="${id}">${o.map(([k, n]) => `<button data-v="${k}" class="${String(k) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>`, oo = [[true, '켜기'], [false, '끄기']], un = unlocked();
-    sheet(`<h2>설정</h2>${seg('sLevel', '난이도', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], save.level)}<p class="lv" id="lvInfo">${LVINFO[save.level]}</p>${seg('sHint', '공 종류와 추천 패들 알림', oo, save.hint)}${seg('sCoach', '실점 뒤 한 줄 코칭', oo, save.coach)}${seg('sMusic', '배경음악', oo, save.music)}${seg('sSfx', '효과음', oo, save.sfx)}${seg('sVoice', '코치 음성', oo, save.voice)}${seg('sTrail', '공 궤적 색', ['흰색', '하늘', '귤색', '분홍', '황금'].slice(0, un + 1).map((n, i) => [i, n]), save.trail)}
-      <p>장을 통과하면 공 궤적 색이 늘어납니다. 그림, 음악, 음성은 AI로 만들었습니다.</p><div class="acts"><button class="sub" id="aTut">손풀기 다시 하기</button><button class="go" id="aBack">닫기</button></div>`);
-    const map = { sLevel: 'level', sHint: 'hint', sCoach: 'coach', sMusic: 'music', sSfx: 'sfx', sVoice: 'voice', sTrail: 'trail' };
-    for (const id in map) $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; save[map[id]] = v === 'true' ? true : v === 'false' ? false : id === 'sTrail' ? +v : v; store(); for (const b of $(id).children) b.classList.toggle('on', b === e.target); audioOn(); if (id === 'sMusic' && music) save.music ? music.play().catch(() => { }) : music.pause(); if (id === 'sLevel') $('lvInfo').textContent = LVINFO[save.level]; };
+    sheet(`<h2>설정</h2>${seg('sLevel', '난이도', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']], save.level)}<p class="lv" id="lvInfo">${LVINFO[save.level]}</p>${seg('sHint', '공 종류와 추천 패들 알림', oo, save.hint)}${seg('sCoach', '실점 뒤 한 줄 코칭', oo, save.coach)}${seg('sReplay', '멋진 득점 다시 보기', oo, save.replay)}${seg('sOne', '휴대폰 버튼 조작', [[false, '누르면 바로 치기'], [true, '누른 채 밀어 조준, 떼면 치기']], save.oneHand)}${seg('sMusic', '배경음악', oo, save.music)}${seg('sSfx', '효과음', oo, save.sfx)}${seg('sVoice', '코치 음성', oo, save.voice)}
+      <p>패들 무늬, 코트 색, 공 궤적 색은 메뉴의 「꾸미기」에서 바꿉니다. 그림, 음악, 음성은 AI로 만들었습니다.</p><div class="acts"><button class="sub" id="aTut">손풀기 다시 하기</button><button class="go" id="aBack">닫기</button></div>`);
+    const map = { sLevel: 'level', sHint: 'hint', sCoach: 'coach', sReplay: 'replay', sOne: 'oneHand', sMusic: 'music', sSfx: 'sfx', sVoice: 'voice' };
+    for (const id in map) $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; save[map[id]] = v === 'true' ? true : v === 'false' ? false : v; store(); for (const b of $(id).children) b.classList.toggle('on', b === e.target); audioOn(); if (id === 'sMusic' && music) save.music ? music.play().catch(() => { }) : music.pause(); if (id === 'sLevel') $('lvInfo').textContent = LVINFO[save.level]; };
     $('aBack').onclick = hide; $('aTut').onclick = () => { hide(); xBegin('tut'); };
   }
   $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; audioOn(); const m = b.dataset.m, go = () => m === 'match' ? pickRival() : m === 'dbl' ? dblSheet() : m === 'chal' ? chalSheet() : begin(m); if (!save.tut) return firstRun(go); go(); };
-  $('bPad').onclick = () => { audioOn(); padSheet(); }; $('bSet').onclick = () => { audioOn(); setSheet(); };
+  $('bPad').onclick = () => { audioOn(); padSheet(); }; $('bSkin').onclick = () => { audioOn(); skinSheet(); }; $('bSet').onclick = () => { audioOn(); setSheet(); };
   /* 휴대폰 홈 화면 설치 (깃허브 주소로 열었을 때만) */
   let ask = null; const inApp = matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches || navigator.standalone;
   if (window.PWA && !inApp) {
@@ -921,30 +1031,33 @@
   });
   const stage = e => e.target === cv || e.target === ov || e.target.id === 'hud';
   addEventListener('pointerdown', e => {
+    if (G.ph === 'replay' && stage(e)) { if (G.rep) G.rep.skip = true; return; }
     if (e.pointerType !== 'mouse') { touchMode(true); if (stage(e)) drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
     touchMode(false); if (!stage(e) || !$('sheet').hidden) return; e.preventDefault(); if (e.button === 2) press('soft'); else if (e.button === 0) press('hard');
   });
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (drag && drag.id === e.pointerId) drag = null; });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (hold && hold.id === e.pointerId) { const k = hold.kind; hold.el.classList.remove('held'); hold = null; if (e.type === 'pointerup') press(k); } if (drag && drag.id === e.pointerId) drag = null; });
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('wheel', e => { if (!$('hud').hidden && $('sheet').hidden) cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-  $('bHard').onpointerdown = e => { e.preventDefault(); press('hard'); }; $('bSoft').onpointerdown = e => { e.preventDefault(); press('soft'); };
+  let hold = null;
+  const holdDown = (kind, e) => { e.preventDefault(); if (G.ph === 'replay' || !save.oneHand || e.pointerType === 'mouse') return press(kind); hold = { id: e.pointerId, kind, el: e.currentTarget }; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; e.currentTarget.classList.add('held'); };
+  $('bHard').onpointerdown = e => holdDown('hard', e); $('bSoft').onpointerdown = e => holdDown('soft', e); $('bLob').onpointerdown = e => holdDown('lob', e);
   $('cMe').onpointerdown = e => { e.preventDefault(); call('me'); }; $('cPt').onpointerdown = e => { e.preventDefault(); call('pt'); };
   $('pads').onpointerdown = e => { const b = e.target.closest('[data-p]'); if (b) { e.preventDefault(); e.stopPropagation(); swap(b.dataset.p); } };
   addEventListener('keydown', e => {
     if (e.repeat || $('hud').hidden) return; if (!$('sheet').hidden) { if (e.key === 'Enter' && $('aGo')) { e.preventDefault(); $('aGo').click(); } return; }
-    const k = e.key.toLowerCase(); if (k >= '1' && k <= '4') swap(E.PADDLES[+k - 1].id); else if (k === 'd' || k === 'ㅇ' || e.code === 'Space') { e.preventDefault(); press('hard'); } else if (k === 'a' || k === 'ㅁ') press('soft'); else if (k === 'q' || k === 'ㅂ') call('me'); else if (k === 'e' || k === 'ㄷ') call('pt'); else if (k === 'shift') zone(); else if (k === 'escape') pause();
+    const k = e.key.toLowerCase(); if (k >= '1' && k <= '4') swap(E.PADDLES[+k - 1].id); else if (k === 'd' || k === 'ㅇ' || e.code === 'Space') { e.preventDefault(); press('hard'); } else if (k === 'a' || k === 'ㅁ') press('soft'); else if (k === 'w' || k === 'ㅈ') press('lob'); else if (k === 'q' || k === 'ㅂ') call('me'); else if (k === 'e' || k === 'ㄷ') call('pt'); else if (k === 'shift') zone(); else if (k === 'escape') pause();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (music) music.pause(); } else if (music && save.music && AC) music.play().catch(() => { }); });
 
   /* ---------- 시작 ---------- */
   let last = 0; G.real = 0;
   function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (!G.manual) { if (!G.hold && $('menu').hidden && ($('sheet').hidden || G.ph === 'off')) step(dt); } requestAnimationFrame(loop); }
-  G.mk = () => ({ s: mSoft.position, v: mSoft.visible, t: tgtO.position, tv: tgtO.visible }); G.xBegin = xBegin; G.chalSheet = chalSheet; G.shareSheet = shareSheet; G.cardCanvas = cardCanvas; G.step = step; G.press = press; G.swap = swap; G.begin = begin; G.rv = rv; G.cam = cam; G.hide = hide; G.proj = proj; G.call = call; G.startDbl = startDbl; G.dblSheet = dblSheet; G.save = save;
+  G.dbgP = () => { const p = aimPoint(); return [+p.x.toFixed(2), +p.z.toFixed(2)]; }; G.mk = () => ({ s: mSoft.position, v: mSoft.visible, t: tgtO.position, tv: tgtO.visible }); G.xBegin = xBegin; G.chalSheet = chalSheet; G.shareSheet = shareSheet; G.cardCanvas = cardCanvas; G.step = step; G.press = press; G.swap = swap; G.begin = begin; G.rv = rv; G.cam = cam; G.hide = hide; G.proj = proj; G.call = call; G.startDbl = startDbl; G.dblSheet = dblSheet; G.save = save;
   (async () => {
     const jobs = [...pics.map(n => () => loadImg(n)), ...sfx.map(n => () => loadBuf(n, n + '.mp3')), ...voices.map(n => () => loadBuf('v_' + n, 'v_' + n + '.mp3'))]; let n = 0;
     const bar = $('bar').firstElementChild;
     await Promise.all(jobs.map(j => j().catch(e => { if (/webp|_m\.png/.test(e.message)) throw e; }).then(() => { n++; bar.style.width = 100 * n / jobs.length + '%'; })));
     size(); buildWorld(); buildBall(); buildOpp(); buildHands(); theme('bg1'); setRival('taeho'); pose('ready'); camSnap(0);
-    $('menu').style.backgroundImage = `url("${url('title.webp')}")`; $('load').hidden = true; toMenu(); requestAnimationFrame(loop); G.ready = true;
+    $('menu').style.backgroundImage = `url("${url('title.webp')}")`; $('load').hidden = true; if (!save.seen) { save.seen = [...owned()]; store(); } toMenu(); requestAnimationFrame(loop); G.ready = true;
   })().catch(e => { $('loadt').textContent = '그림을 불러오지 못했습니다. 새로 고침해 주세요. (' + e.message + ')'; });
 })();

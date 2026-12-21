@@ -12,7 +12,7 @@
   /* 상황 이름 */
   E.SIT = {
     serve: '서브', return: '리턴', drop: '드롭', drive: '드라이브', reset: '리셋',
-    reach: '먼 공 커트', hands: '빠른 발리전', body: '몸쪽 공 막기', dink: '딩크', putaway: '마무리'
+    reach: '먼 공 커트', hands: '빠른 발리전', body: '몸쪽 공 막기', dink: '딩크', putaway: '마무리', lob: '로브', erne: '어니'
   };
 
   /* 패들 4종: 강점 2개, 약점 2개. 딩크와 마무리는 네 자루가 같다. */
@@ -24,11 +24,12 @@
   ];
   E.paddle = id => E.PADDLES.find(p => p.id === id);
 
-  /* 상황별 보정 크기. 자동 경기로 네 자루의 승률이 같아지도록 맞춘 값 */
+  /* 상황별 보정 크기. 자동 경기로 네 자루의 승률이 같아지도록 맞춘 값 (어니 추가 뒤 M105 먼 공 강점을 다시 맞춤) */
   E.TUNE = {
-    serve: { b: .102, w: .106 }, return: { b: .132, w: .098 }, drop: { b: .142, w: .167 }, drive: { b: .093, w: .118 },
-    reset: { b: .134, w: .167 }, reach: { b: .152, w: .126 }, hands: { b: .073, w: .068 }, body: { b: .094, w: .068 }
+    serve: { b: .104, w: .108 }, return: { b: .129, w: .096 }, drop: { b: .144, w: .164 }, drive: { b: .096, w: .116 },
+    reset: { b: .132, w: .164 }, reach: { b: .067, w: .128 }, hands: { b: .076, w: .071 }, body: { b: .092, w: .071 }
   };
+
   /* 복식은 상황 비율이 달라서 따로 맞춘 값을 쓴다 */
   E.TUNE_D = {
     serve: { b: .088, w: .081 }, return: { b: .134, w: .112 }, drop: { b: .128, w: .180 }, drive: { b: .080, w: .132 },
@@ -172,10 +173,14 @@
   };
   E.ballTo = aiBall; E.rnd = rnd; E.between = between; E.gauss = gauss;
 
+  /* 로브는 키친에서 낮은 딩크에, 어니는 키친에서 옆줄 쪽 먼 공에 쓴다 (복식 제외) */
+  E.lobOk = st => !st.dbl && st.pos === 2 && !!st.inc && !st.inc.hard && st.inc.type === 'dink';
+  E.erneOk = st => !st.dbl && st.pos === 2 && !!st.inc && st.inc.type === 'wide';
   E.windowFor = function (st, kind, pad, pen) {
     const b = st.inc, sit = b.sits[kind];
     let f = b.bounce ? 1.12 : b.type === 'popup' ? 1.15 : b.hard ? .92 : 1;
     if (b.willOut) f *= .7;
+    if (kind === 'hard' && E.erneOk(st)) f *= .8;
     return st.lv.win * f * (1 + 2.4 * E.mod(pad, sit) - 1.6 * (pen || 0));
   };
 
@@ -204,27 +209,32 @@
     const m = E.mod(a.paddle, sit) - (a.pen || 0), q = clamp(1.06 - r * r, 0, 1);
     const tight = clamp(1 - K_SIG * m, .3, 1.8) * st.lv.sig, loose = (1.28 - q) * tight;
     const s = st.lv.s, ax = clamp(a.ax, -1, 1), ad = clamp(a.ad, 0, 1);
-    const soft = kind === 'soft' && sit !== 'return', atK = st.pos === 2;
+    const erne = kind === 'hard' && E.erneOk(st), lob = !!a.lob && kind === 'soft' && E.lobOk(st);
+    const soft = kind === 'soft' && sit !== 'return' && !lob, atK = st.pos === 2;
     const v = gauss() * loose * (b.hard ? 1.12 : 1) * (b.willOut ? 1.3 : 1) + (soft ? .02 : 0);
     const from = { x: b.hit.x, y: Math.max(.25, b.hit.y), z: b.hit.z };
     let tx, tz, sx, T, clear, flat = false, hop = .55, type;
     if (sit === 'return') { type = 'return'; tx = ax * 2.75; tz = -(3.6 + (kind === 'hard' ? 1.2 : 0) + ad * 1.55); sx = .36; T = (kind === 'hard' ? 1.0 : 1.3) / s; clear = .5; hop = .8; }
+    else if (lob) { type = 'lob'; tx = ax * 2.6; tz = -5.6; sx = .42; T = 1.55 / s; clear = 2.3; hop = .75; }
     else if (soft) { type = sit === 'drop' ? 'drop' : sit === 'reset' ? 'reset' : 'dink'; tx = ax * 2.75; tz = -(.65 + ad * 1.2); sx = .30; T = (atK ? .88 : 1.12) / s; clear = .14; hop = .42; }
     else {
-      type = sit === 'putaway' ? 'putaway' : atK ? 'speed' : 'drive'; flat = true;
+      type = sit === 'putaway' ? 'putaway' : erne ? 'erne' : atK ? 'speed' : 'drive'; flat = true;
       tx = ax * 2.85; tz = -(3.0 + ad * 3.1); sx = .38; T = (atK ? .55 : .86) / s; clear = .14; hop = .6;
       if (sit === 'putaway') { sx = .33; T = .5 / s; }
+      if (erne) { sx = .32; T = .42 / s; }
     }
     const x = tx + gauss() * sx * loose, z = tz + gauss() * sx * 1.1 * loose;
     const shot = { by: 'me', type, sit, kind, s, q, from, land: { x, z: Math.min(z, -.3) }, T, clear, flat, hop, keep: soft ? .4 : .58, m };
     if (a.paddle === 'jb' && (sit === 'drop')) shot.curve = (x > from.x ? -1 : 1) * .35;
-    const netAt = soft ? -1.18 : sit === 'putaway' ? -1.6 : -1.12, longAt = sit === 'putaway' ? 1.7 : 1.28;
+    const netAt = lob ? -1.6 : soft ? -1.18 : sit === 'putaway' ? -1.6 : -1.12, longAt = sit === 'putaway' ? 1.7 : 1.28;
     st.shots++;
     if (v < netAt) { const n = E.netBall(from, x, s); Object.assign(shot, n); return end(st, shot, 'op', 'net'); }
-    if (!soft && v > longAt) shot.land.z = -(HL + .2 + (v - longAt) * 1.5);
+    if (lob) { if (v > .95) shot.land.z = -(HL + .25 + (v - .95) * 1.6); else if (v < -.42) { shot.short = true; shot.land.z = -between(3.2, 3.8); } }
+    else if (!soft && v > longAt) shot.land.z = -(HL + .2 + (v - longAt) * 1.5);
     shot.float = soft ? clamp((v + .12) / 1.15, 0, 1) : 0;
     if (soft) shot.clear = .12 + shot.float * .75;
     E.makeBall(shot);
+    if (erne && r > .78) return end(st, shot, 'op', 'ernefault');
     if (-shot.land.z > HL + .03) return end(st, shot, 'op', 'long');
     if (Math.abs(x) > HW + .03) return end(st, shot, 'op', 'wide');
     /* 내 위치 */
@@ -249,17 +259,20 @@
     const hard = !!sh.flat, atK = st.opos === 2;
     let tc, cx;
     if (hard && atK) { const u = clamp((oz + .3 - sh.from.z) / (sh.land.z - sh.from.z), .3, .98); tc = sh.T * u; cx = sh.at(tc).x; }
+    else if (sh.type === 'lob' && sh.short) { tc = sh.T * .72; cx = sh.at(tc).x; }
     else { tc = sh.T + sh.up * .85; cx = sh.at(tc).x; }
-    const d = Math.abs(cx - st.ox), rel = cx - st.ox;
+    const rd = st.read || {}, ox = st.ox + (rd.lean || 0), d = Math.abs(cx - ox), rel = cx - ox;
     let sit, p;
     if (sh.type === 'serve') { sit = 'return'; p = .95 - .03 * d - clamp((sh.depth - 5.2) * .05, 0, .07); }
     else if (sh.type === 'return') { sit = rnd() < rv.drive ? 'drive' : 'drop'; p = .92 - .035 * d - clamp((-sh.land.z - 4.6) * .045, 0, .08); }
     else if (sh.type === 'putaway') { sit = 'hands'; p = .30 - .12 * d; }
+    else if (sh.type === 'lob') { if (sh.short) { sit = 'hands'; p = .97; } else { sit = 'reach'; p = .66 + (rd.lob || 0) * .2 - (-sh.land.z - 5.3) * .16 - .05 * Math.max(0, d - .6) + ((rv.h || 1.72) - 1.72) * 1.2; } }
+    else if (sh.type === 'erne') { sit = d > 1.1 ? 'reach' : 'hands'; p = .45 - .12 * Math.max(0, d - .4); }
     else if (hard) {
       const hip = rel > -.48 && rel < -.08, feet = sh.land.z > -3.9;
       sit = hip ? 'body' : d > 1.25 ? 'reach' : 'hands';
       p = (atK ? (sh.type === 'speed' ? .76 : .86) : .82) - .17 * Math.max(0, d - .5) - (hip ? .15 + (rv.bodyWeak || 0) : 0) - (feet ? .07 + (rv.bodyWeak || 0) * .5 : 0) - .06 * (sh.q - .5);
-      sh.hip = hip;
+      sh.hip = hip; p += (rd.hard || 0) * .09 + (hip ? (rd.hip || 0) * .12 : 0);
     } else {
       sit = d > 1.5 ? 'reach' : 'dink';
       p = .965 - .075 * Math.max(0, d - .5) - (rv.softWeak || 0) * .5 + sh.float * .05;
@@ -270,13 +283,14 @@
     p = clamp(p, .04, .985);
     const u = rnd(), res = u < p ? 'ok' : u < p + (1 - p) * (sh.type === 'putaway' ? .12 : .42) ? 'pop' : 'miss';
     sh.tc = tc; sh.cx = cx; sh.res = res; sh.opSit = sit;
-    if (res === 'miss') { st.over = { winner: 'me', why: sh.type === 'putaway' ? 'putaway' : hard ? (sh.hip ? 'hip' : d > 1.25 ? 'pass' : 'forced') : 'softwin' }; return { shot: sh, over: st.over, reply: null }; }
+    if (res === 'miss') { st.over = { winner: 'me', why: sh.type === 'putaway' ? 'putaway' : sh.type === 'lob' ? 'lob' : sh.type === 'erne' ? 'erne' : hard ? (sh.hip ? 'hip' : d > 1.25 ? 'pass' : 'forced') : 'softwin' }; return { shot: sh, over: st.over, reply: null }; }
     /* 다음 공 고르기 */
     const ch1 = st.mode === 'ch1s' || st.mode === 'ch1r';
-    st.ox = clamp(cx * .8, -2.2, 2.2); st.oz = sh.type === 'serve' || sh.type === 'return' ? -clamp(-sh.land.z + .7, 5, 7.1) : oz;
+    st.ox = clamp(cx * .8, -2.2, 2.2); st.oz = sh.type === 'serve' || sh.type === 'return' || (sh.type === 'lob' && !sh.short) ? -clamp(-sh.land.z + .7, 5, 7.1) : oz;
     if (ch1) { st.over = { winner: 'none', why: 'landed' }; return { shot: sh, over: st.over, reply: null }; }
     let type; const keep = E.random; if (st.feed) E.random = st.feed;
-    if (res === 'pop') type = 'popup';
+    if (sh.type === 'lob') { if (sh.short) type = 'smash'; else { const q = rnd(); type = res === 'pop' || q < .3 ? 'popup' : q < .65 ? 'feet' : 'fast'; st.opos = 0; st.oppBack = true; } }
+    else if (res === 'pop') type = 'popup';
     else if (sh.type === 'serve') type = 'return';
     else if (sh.type === 'return') {
       if (sit === 'drive') type = rnd() < rv.body ? 'body' : 'fast';
@@ -285,11 +299,12 @@
     else if (st.pos < 2) type = (hard || sh.float > .5) ? (rnd() < .72 ? 'smash' : 'feet') : (rnd() < (st.mode === 'ch2' ? .55 : .26 + rv.hard * .2) ? 'smash' : 'feet');
     else if (hard) type = rnd() < .50 ? (rnd() < rv.body ? 'body' : 'fast') : rnd() < .5 ? 'dink' : 'wide';
     else {
-      const att = sh.float > .55 ? .8 : rv.hard * .55;
+      const att = (sh.float > .55 ? .8 : rv.hard * .55) + (rd.soft || 0) * .15;
       const r = rnd();
       type = r < att ? (rnd() < rv.body ? 'body' : 'fast') : r < att + (1 - att) * (rv.wide + .12) ? 'wide' : 'dink';
     }
     st.inc = aiBall(st, type); E.random = keep;
+    if (st.oppBack && sh.type !== 'lob') { st.oppBack = false; st.opos = 2; st.oppRuns = true; }
     if (sh.type === 'serve' || sh.type === 'return') st.opos = 2;
     st.oz = undefined;
     return { shot: sh, over: null, reply: st.inc };
@@ -303,6 +318,7 @@
   E.WHY = {
     net: '네트에 걸렸습니다', long: '길게 나갔습니다', wide: '옆으로 나갔습니다', short: '서브가 키친에 떨어졌습니다',
     missed: '공을 놓쳤습니다', letout: '아웃볼을 잘 흘려보냈습니다', twobounce: '투 바운스 규칙 위반입니다', kitchen: '키친에서 발리했습니다',
+    lob: '로브가 상대 머리를 넘어갔습니다', erne: '어니로 끝냈습니다', ernefault: '어니 중 키친을 밟았습니다',
     putaway: '뜬 공을 마무리했습니다', hip: '치킨윙을 찔렀습니다', pass: '옆을 뚫었습니다', forced: '상대가 강타를 놓쳤습니다', softwin: '부드러운 공에 상대가 실수했습니다', reached: '키친 라인에 도착했습니다',
     ptnet: '파트너가 네트에 걸렸습니다', ptlong: '파트너의 공이 길었습니다', ptout: '파트너가 아웃볼을 흘려보냈습니다', ptwin: '파트너가 끝냈습니다', mid: '가운데를 갈랐습니다'
   };

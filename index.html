@@ -58,7 +58,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .mode.x{background:#ddd2ff}.mode.x .no{background:#6b3fd0}.mode.x span{color:#3d2a7a}
 @media (min-aspect-ratio:1/1){#menu .in{width:min(600px,52vw)}.modes{grid-template-columns:1fr 1fr}.modes .mode{grid-template-columns:auto 1fr;gap:10px;position:relative}.modes .mode em{position:absolute;right:6px;top:-8px}}
 .row{display:flex;gap:9px}
-.row button{flex:1;min-height:46px;border-radius:14px;background:#143a9e;color:#fff;font:400 18px "Jua"}
+.row button{flex:1;min-height:46px;border-radius:14px;background:#143a9e;color:#fff;font:400 18px "Jua";white-space:nowrap;padding:0 6px}@media (max-width:480px){.row{gap:6px}.row button{font-size:16px}}
 @media (max-aspect-ratio:1/1){
  #menu{background-position:74% top;background-size:auto 56%;background-color:#3f9a52}
  #menu .in{width:auto;padding:0 18px max(18px,env(safe-area-inset-bottom));justify-content:flex-end}
@@ -73,7 +73,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <h1>퍼스트샷<small>1인칭 피클볼</small></h1>
   <p id="by">기획·제작 박상민</p>
   <div class="modes" id="modes"></div>
-  <div class="row"><button id="bPad">패들 4종</button><button id="bSet">설정</button><button id="bApp" hidden>앱으로 설치</button></div>
+  <div class="row"><button id="bPad">패들 4종</button><button id="bSkin">꾸미기</button><button id="bSet">설정</button><button id="bApp" hidden>앱으로 설치</button></div>
  </div>
 </main>
 
@@ -101,7 +101,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sit.on{opacity:1}
 #msg{font-size:clamp(26px,4.6vw,44px);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;line-height:1.15;opacity:0;transition:opacity .15s}
 #msg.on{opacity:1}
-#coach{max-width:min(88vw,540px);font:500 16px/1.45 "Noto Sans KR",sans-serif;color:#14224a;background:#fffdf4;border-radius:14px;padding:8px 14px;box-shadow:0 3px 0 #0003;opacity:0;transition:opacity .15s;pointer-events:none}#coach.on{opacity:1}
+#coach{max-width:min(88vw,540px);font:500 16px/1.45 "Noto Sans KR",sans-serif;color:#14224a;background:#fffdf4;border-radius:14px;padding:8px 14px;box-shadow:0 3px 0 #0003;opacity:0;transition:opacity .15s;pointer-events:none}#coach.on{opacity:1}#coach.read{background:#efe6ff;color:#3d2a7a;box-shadow:0 3px 0 #6b3fd066}
 #msg small{display:block;font-size:.55em;-webkit-text-stroke:5px var(--ink)}
 #pads{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
 .pad{position:relative;width:88px;padding:7px 4px 6px;border-radius:14px;background:#10204cc4;color:#fff;font-size:15px;line-height:1.15;text-align:center;border:3px solid transparent;transition:transform .1s}
@@ -127,6 +127,8 @@ body.dbl #calls{display:flex;gap:8px;position:absolute;left:max(12px,env(safe-ar
 #btns{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:none;gap:14px;align-items:flex-end}
 #btns button{width:92px;height:92px;border-radius:50%;color:#fff;font-size:22px;box-shadow:0 5px 0 #0003;border:4px solid #fff}
 #bHard{background:var(--hot)}#bSoft{background:var(--cool);margin-bottom:44px}
+#btns button{touch-action:none;transition:transform .08s}#btns button.held{transform:scale(1.12);box-shadow:0 0 0 7px #ffffff88}
+#btns #bLob{position:absolute;left:-80px;bottom:56px;width:68px;height:68px;font-size:18px;background:#7b4fe0}#btns #bLob[hidden]{display:none}
 body.touch #btns{display:flex}body.touch .pad kbd,body.touch #calls kbd{display:none}body.touch #calls{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px)}body.touch #calls button{min-width:78px;height:50px;font-size:16px;padding:0 8px}
 @media (max-width:760px){.pad{width:72px;font-size:13.5px}#score{font-size:15px}#score b{font-size:22px;min-width:38px;padding:7px 9px}#score>span{padding:6px 8px}}
 @media (max-aspect-ratio:1/1){#top{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}#say{top:24%}body.touch #btns{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 104px)}body.touch #pads{width:calc(100% - 20px);justify-content:center}body.dbl #calls{flex-direction:column;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px)}#phase{font-size:12.5px}#phase span{padding:3px 8px}body.dbl #mate{top:270px}body.dbl #mate.right{top:124px}}
@@ -141,7 +143,7 @@ body.touch #btns{display:flex}body.touch .pad kbd,body.touch #calls kbd{display:
  <div id="pads"></div>
  <div id="mate"><span class="pic"></span><b></b><span id="mateSay" hidden></span></div>
  <div id="calls"><button id="cMe">마이 볼<kbd>Q</kbd></button><button id="cPt">유어 볼<kbd>E</kbd></button></div>
- <div id="btns"><button id="bSoft">소프트</button><button id="bHard">강타</button></div>
+ <div id="btns"><button id="bLob" hidden>로브</button><button id="bSoft">소프트</button><button id="bHard">강타</button></div>
 </div>
 
 <style>
@@ -170,6 +172,7 @@ body.touch #btns{display:flex}body.touch .pad kbd,body.touch #calls kbd{display:
 .rate{display:flex;align-items:center;gap:3px;flex-wrap:wrap;font-size:15px}.rate .st+.st{margin-left:-1px}.rate.big3{font-size:46px;justify-content:center;gap:6px}.rate em{font:400 18px "Jua";font-style:normal;color:#fff;background:#e0455a;border-radius:99px;padding:4px 14px;margin-left:10px}
 .mini{display:flex;justify-content:center}.mini button{min-height:42px;border-radius:99px;background:#e5ebfc;font:400 17px "Jua";padding:0 20px}
 .card img.shot{display:block;justify-self:center;max-width:100%;max-height:56vh;border-radius:14px;box-shadow:0 4px 0 #0002}
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.sk{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 4px;border-radius:14px;background:#eef2ff;border:3px solid transparent}.sk i{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 2.5px #14224a,0 0 0 2px #fff;display:block;background-size:cover;background-position:center}.sk b{font:400 16px "Jua"}.sk span{font-size:11.5px;color:#6a7698;line-height:1.25;text-align:center}.sk.on{border-color:var(--blue);background:#dfe8ff}.sk:disabled{opacity:.62}.sk:disabled i{filter:grayscale(1) brightness(1.1)}
 .card p.lv{margin-top:-6px;font-size:14px;line-height:1.5;color:#48557c;background:#eef2ff;border-radius:12px;padding:8px 12px}
 @media (max-width:480px){.card .acts .go,.card .acts .sub{font-size:17px;padding:0 8px;white-space:nowrap}.big b{font-size:32px}.who{grid-template-columns:96px 1fr}.who .pic{height:116px}.pt{font-size:13.5px}}
 </style>
