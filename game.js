@@ -59,11 +59,14 @@
   const R3 = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(56, 1, .05, 120);
   let W = 1, H = 1, DPR = 1;
+  let Z = 1;
   function size() {
     W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
     R3.setPixelRatio(DPR); R3.setSize(W, H, false); ov.width = W * DPR; ov.height = H * DPR; cam.aspect = W / H; cam.updateProjectionMatrix();
+    /* 화면이 낮으면(아이폰 사파리 주소창 등) 버튼과 글자를 화면 높이에 맞춰 줄인다. 갤럭시·홈 화면 앱처럼 넉넉하면 그대로 */
+    Z = Math.max(.72, Math.min(1, H > W ? Math.min(H / 760, W / 360) : H / 380)); document.documentElement.style.setProperty('--z', Z.toFixed(3));
   }
-  addEventListener('resize', size);
+  addEventListener('resize', size); if (window.visualViewport) visualViewport.addEventListener('resize', size); addEventListener('orientationchange', () => { setTimeout(size, 250); setTimeout(size, 700); });
 
   const THEMES = {
     bg1: { img: 'bg1', line: .575, near: '#75ab41', far: '#96c151', apron: '#2f8f5b', court: '#2c6fe3', kit: '#58a6ff', sky: '#3fb0f0' },
@@ -541,7 +544,7 @@
       g2.fillStyle = '#14224a'; rr2(x - 5, y - 5, 40, hh + 10, 14); g2.fillStyle = '#ffffff'; rr2(x, y, 30, hh, 10);
       g2.fillStyle = '#ffe02e'; g2.fillRect(x, y + hh * (1 - .82 - gw), 30, hh * gw * 2); g2.fillStyle = '#ff6a3c'; g2.fillRect(x, y, 30, hh * Math.max(.02, 1 - .82 - gw - .012));
       const yy = y + hh * (1 - v); g2.fillStyle = '#14224a'; g2.beginPath(); g2.moveTo(x + 34, yy); g2.lineTo(x + 56, yy - 13); g2.lineTo(x + 56, yy + 13); g2.fill(); g2.fillRect(x - 3, yy - 3, 40, 6);
-      label(touch ? '버튼을 눌러 서브' : '클릭해서 서브', x + 15, y + hh + 30, 19, '#fff');
+      if (!tall && H < 430) label(touch ? '버튼을 눌러 서브' : '클릭해서 서브', x + 150, y + hh * .5, 19, '#fff'); else label(touch ? '버튼을 눌러 서브' : '클릭해서 서브', x + 15, y + hh + 30, 19, '#fff');
     }
     /* 불꽃과 글자 */
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], k = (G.real - s.at) / .35; if (k > 1) { sparks.splice(i, 1); continue; } const q = proj(s), d = 24 + s.v * k; g2.strokeStyle = s.c; g2.globalAlpha = 1 - k; g2.lineWidth = 5; g2.beginPath(); g2.moveTo(q.x + Math.cos(s.a) * d, q.y + Math.sin(s.a) * d); g2.lineTo(q.x + Math.cos(s.a) * (d + 20), q.y + Math.sin(s.a) * (d + 20)); g2.stroke(); g2.globalAlpha = 1; }
@@ -551,7 +554,7 @@
     if (G.real < G.slow) { g2.strokeStyle = '#ffd83488'; g2.lineWidth = 26; g2.strokeRect(0, 0, W, H); }
   }
   function minimap(st, tall, touch) {
-    if (!st) return; const mh = tall ? 136 : clamp(H * .3, 112, 210), mw = mh * .5, x = 12, y = tall ? 122 : touch && H < 480 ? 64 : 72, k = mh / 15.4, X = v => x + mw / 2 + v * k, Y = v => y + mh / 2 + v * k, t = TC(G.theme);
+    if (!st) return; const mh = (tall ? 136 : clamp(H * .3, 112, 210)) * Z, mw = mh * .5, x = 12, y = (tall ? 122 : touch && H < 480 ? 64 : 72) * Z, k = mh / 15.4, X = v => x + mw / 2 + v * k, Y = v => y + mh / 2 + v * k, t = TC(G.theme);
     g2.globalAlpha = .93; g2.fillStyle = '#14224a'; rr2(x - 3, y - 3, mw + 6, mh + 6, 10); g2.fillStyle = t.apron; rr2(x, y, mw, mh, 8); g2.globalAlpha = 1;
     g2.fillStyle = t.court; g2.fillRect(X(-3.05), Y(-6.7), 6.1 * k, 13.4 * k); g2.fillStyle = t.kit; g2.fillRect(X(-3.05), Y(-2.13), 6.1 * k, 4.26 * k);
     if (boxZone.visible || deepZone.visible) { g2.fillStyle = '#ffd834cc'; const w = boxZone.visible ? 3 : 6.1; g2.fillRect(X((boxZone.visible ? boxZone.position.x : 0) - w / 2), Y(-6.7), w * k, 1.7 * k); }
@@ -1184,12 +1187,21 @@
   $('bPad').onclick = () => { audioOn(); padSheet(); }; $('bSkin').onclick = () => { audioOn(); skinSheet(); }; $('bQuit').onclick = () => { audioOn(); quitAsk(); }; $('bSet').onclick = () => { audioOn(); setSheet(); };
   /* 휴대폰 홈 화면 설치 (깃허브 주소로 열었을 때만) */
   let ask = null, canApp = false; const inApp = matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches || navigator.standalone;
-  if (window.PWA && !inApp) { canApp = true; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; }); addEventListener('appinstalled', () => { canApp = false; }); }
+  const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (window.PWA && !inApp) { canApp = true; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; }); addEventListener('appinstalled', () => { canApp = false; $('iosTip').hidden = true; }); }
+  if (canApp && IOS) { $('iosTip').hidden = false; $('iosTip').onclick = () => { audioOn(); appInstall(); }; }
   {
     var appInstall = async () => {
       if (ask) { const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => { }); return; }
-      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), kakao = /kakaotalk|naver|instagram|fban/i.test(navigator.userAgent);
-      sheet(`<h2>휴대폰 앱으로 설치</h2>${kakao ? '<p><b>지금 열린 창에서는 설치할 수 없습니다.</b> 메뉴에서 「다른 브라우저로 열기」를 눌러 크롬이나 사파리로 여세요.</p>' : ''}<div class="keys">${ios ? '' : '<div><b>안드로이드 · 크롬</b>오른쪽 위 점 세 개 메뉴에서 「홈 화면에 추가」나 「앱 설치」를 누릅니다</div>'}<div><b>아이폰 · 사파리</b>공유 버튼을 누르고 「홈 화면에 추가」를 고릅니다</div></div><p>설치하면 주소창 없이 열리고, 한 번 실행한 뒤에는 인터넷 없이도 할 수 있습니다.</p><div class="acts"><button class="go" id="aBack">설정으로</button></div>`); $('aBack').onclick = setSheet;
+      const ua = navigator.userAgent, kakao = /kakaotalk/i.test(ua), inapp = kakao || /naver|instagram|fban|fbav|line\/|daumapps|band\/|everytimeapp|kakaostory/i.test(ua), other = /crios|fxios|edgios/i.test(ua);
+      const dots = '<i class="ico"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></i>', shr = '<i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg></i>', plus = '<i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i>';
+      let body;
+      if (inapp) body = `<p class="warn">지금은 ${kakao ? '카카오톡' : '다른 앱'} 안에서 열린 창이라 「홈 화면에 추가」를 할 수 없습니다. ${IOS ? '사파리' : '크롬'}로 다시 열어 주세요.</p>${kakao ? `<div class="mini"><button id="aExt">${IOS ? '사파리' : '기본 브라우저'}로 열기</button></div>` : `<p>화면 아래나 위의 ${dots} 메뉴에서 「${IOS ? 'Safari로 열기' : '다른 브라우저로 열기'}」를 누릅니다.</p>`}`;
+      else if (IOS && other) body = `<ol class="steps"><li>주소창 오른쪽의 ${shr} 공유 버튼을 누릅니다.</li><li>목록에서 ${plus} 「홈 화면에 추가」를 누릅니다.</li><li>오른쪽 위 「추가」를 누릅니다.</li></ol><p>메뉴에 없으면 사파리로 열어 같은 방법으로 추가하세요.</p>`;
+      else if (IOS) body = `<ol class="steps"><li>화면 아래 주소창 옆 ${dots} 버튼을 누릅니다. ${shr} 공유 버튼이 바로 보이면 그 버튼을 누르고 3번으로 넘어갑니다.</li><li>「공유」를 누릅니다.</li><li>목록을 아래로 내려 ${plus} 「홈 화면에 추가」를 누릅니다. 안 보이면 맨 아래 「동작 편집」에서 꺼내 둘 수 있습니다.</li><li>「웹 앱으로 열기」가 켜져 있는지 보고 오른쪽 위 「추가」를 누릅니다.</li></ol>`;
+      else body = `<ol class="steps"><li>오른쪽 위 ⋮ 메뉴를 누릅니다.</li><li>「앱 설치」나 「홈 화면에 추가」를 누릅니다.</li></ol>`;
+      sheet(`<h2>${IOS ? '아이폰 홈 화면에 추가' : '휴대폰 앱으로 설치'}</h2>${body}<p>${IOS ? '홈 화면에 생긴 퍼스트샷 아이콘으로 열면 주소창 없이 전체 화면으로 실행되어, 버튼과 글자가 화면에 맞게 보입니다.' : '설치하면 주소창 없이 전체 화면으로 열립니다.'} 한 번 실행한 뒤에는 인터넷 없이도 할 수 있습니다.</p><div class="acts"><button class="go" id="aBack">닫기</button></div>`);
+      $('aBack').onclick = hide; if ($('aExt')) $('aExt').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]); };
     };
   }
   function pause() {
